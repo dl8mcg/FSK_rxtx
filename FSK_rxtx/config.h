@@ -1,5 +1,5 @@
 /*
-*   by dl8mcg Jan. 2025 to June 2026
+*   by dl8mcg Jan. 2025 to Nov. 2026
 */
 
 #pragma once
@@ -24,6 +24,10 @@
 //#define SAMPLING_RATE 172800.0f
 //#define SAMPLING_RATE 192000.0f
 //#define SAMPLING_RATE 384000.0f
+
+#define demod_int true  // true = integer-Version, false = float-Version
+
+#define DEBUG 1
 
 
 #endif // CONFIG_H

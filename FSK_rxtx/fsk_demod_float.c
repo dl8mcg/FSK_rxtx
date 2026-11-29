@@ -1,5 +1,5 @@
 /*
-*   by dl8mcg Jan. 2025 to June 2026       FSK-demodulator-detector-decoder
+*   by dl8mcg Jan. 2025 to Nov. 2026       FSK-demodulator-detector-decoder
 */
 
 #include <stdint.h>
@@ -410,7 +410,7 @@ void init_fsk_demod_float(FskMode mode)
         case FSK_RTTY_45_BAUD_170Hz:
 			init_filter_45bd_170sh();
 			smDemod_float = process_fsk_demod_center_nco_float;
-            baud_rate = 2.0f * 45.454545f;
+            baud_rate = 2.0f * 45.454545f;      // doppelte Baudrate, wegen 1.5 Stopitlänge
             flow = 2125.0f;
             fhigh = 2295.0f;
             //flow = 1000 - 170.0 / 2;

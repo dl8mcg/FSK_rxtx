@@ -1,4 +1,3 @@
-
 /*
 *   by dl8mcg Jan. 2025 to Nov. 2026       Ringbuffer für dekodierte Zeichen
 */

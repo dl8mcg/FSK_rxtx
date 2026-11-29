@@ -1,6 +1,7 @@
 /*
 *   by dl8mcg Jan. 2025 to Nov. 2026       Hauptprogramm
 */
+
 #include <stdio.h>
 #include "console_rx.h"
 #include <stdlib.h>
@@ -9,8 +10,13 @@
 #include <conio.h>      
 #include <stdint.h>
 #include "config.h"
+
+#if demod_int
+#include "fsk_demod_int.h"    // <-- nicht löschen
+#else
 #include "fsk_demod_float.h"  // <-- nicht löschen
-//#include "fsk_demod_int.h"    // <-- nicht löschen
+#endif
+
 #include "fsk_decode_rtty.h"
 #include "sampleprocessing.h"
 #include "fsk_decode_ascii.h"
@@ -48,31 +54,33 @@ int read_key(void)
 
 void setmodus(modus)
 {
- //   // Modus setzen für die integer-Version von fsk_demod
- //   switch (modus)
- //   {
- //   case 1: init_fsk_demod_int(FSK_RTTY_45_BAUD_170Hz); break;
- //   case 2: init_fsk_demod_int(FSK_RTTY_50_BAUD_85Hz); break;
- //   case 3: init_fsk_demod_int(FSK_RTTY_50_BAUD_450Hz); break;
- //   case 4: init_fsk_demod_int(FSK_EFR_200_BAUD_340Hz); break;
- //   case 5: init_fsk_demod_int(FSK_ASCII_300_BAUD_850Hz); break;
- //   case 6: init_fsk_demod_int(FSK_AX25_1200_BAUD_1000Hz); break;
- //   case 7: init_fsk_demod_int(FSK_AX25_9600_BAUD); break;
-	//case 8: init_fsk_demod_int(FSK_SITORB_100_BAUD); break;
- //   }
-
+#if demod_int   
+    // Modus setzen für die integer-Version von fsk_demod
+    switch (modus)
+    {
+        case 1: init_fsk_demod_int(FSK_RTTY_45_BAUD_170Hz); break;
+        case 2: init_fsk_demod_int(FSK_RTTY_50_BAUD_85Hz); break;
+        case 3: init_fsk_demod_int(FSK_RTTY_50_BAUD_450Hz); break;
+        case 4: init_fsk_demod_int(FSK_EFR_200_BAUD_340Hz); break;
+        case 5: init_fsk_demod_int(FSK_ASCII_300_BAUD_850Hz); break;
+        case 6: init_fsk_demod_int(FSK_AX25_1200_BAUD_1000Hz); break;
+        case 7: init_fsk_demod_int(FSK_AX25_9600_BAUD); break;
+	    case 8: init_fsk_demod_int(FSK_SITORB_100_BAUD); break;
+    }
+#else
     // Modus setzen für die floating-point-Version von fsk_demod
     switch (modus)
     {
-    case 1: init_fsk_demod_float(FSK_RTTY_45_BAUD_170Hz); break;
-    case 2: init_fsk_demod_float(FSK_RTTY_50_BAUD_85Hz); break;
-    case 3: init_fsk_demod_float(FSK_RTTY_50_BAUD_450Hz); break;
-    case 4: init_fsk_demod_float(FSK_EFR_200_BAUD_340Hz); break;
-    case 5: init_fsk_demod_float(FSK_ASCII_300_BAUD_850Hz); break;
-    case 6: init_fsk_demod_float(FSK_AX25_1200_BAUD_1000Hz); break;
-    case 7: init_fsk_demod_float(FSK_AX25_9600_BAUD); break;
-    case 8: init_fsk_demod_float(FSK_SITORB_100_BAUD); break;
+        case 1: init_fsk_demod_float(FSK_RTTY_45_BAUD_170Hz); break;
+        case 2: init_fsk_demod_float(FSK_RTTY_50_BAUD_85Hz); break;
+        case 3: init_fsk_demod_float(FSK_RTTY_50_BAUD_450Hz); break;
+        case 4: init_fsk_demod_float(FSK_EFR_200_BAUD_340Hz); break;
+        case 5: init_fsk_demod_float(FSK_ASCII_300_BAUD_850Hz); break;
+        case 6: init_fsk_demod_float(FSK_AX25_1200_BAUD_1000Hz); break;
+        case 7: init_fsk_demod_float(FSK_AX25_9600_BAUD); break;
+        case 8: init_fsk_demod_float(FSK_SITORB_100_BAUD); break;
     }
+#endif
 }
 
 int main(int argc, char* argv[])
@@ -115,9 +123,11 @@ int main(int argc, char* argv[])
     }
 
     initialize_audiostream();
-    //init_fsk_demod_int(FSK_RTTY_45_BAUD_170Hz);       // <-- int - Version
+#if demod_int
+    init_fsk_demod_int(FSK_RTTY_45_BAUD_170Hz);       // <-- int - Version
+#else
 	init_fsk_demod_float(FSK_RTTY_45_BAUD_170Hz);       // <-- float - Version
-
+#endif
 
     while (1)
     {

@@ -1,5 +1,5 @@
 /*
-*   by dl8mcg Jan. 2025 to June 2026       FSK-demodulator-detector-decoder fixed-point implementation
+*   by dl8mcg Jan. 2025 to Nov. 2026       FSK-demodulator-detector-decoder fixed-point implementation
 */
 
 #include <stdint.h>
@@ -129,16 +129,15 @@ static int32_t samples_per_bit = 0;
 static int32_t samples_per_half_bit = 0;
 static int32_t samples_per_half_bit_plus_tol = 0;
 static int32_t samples_per_half_bit_minus_tol = 0;
+static int32_t delta_bit_timer = 0;
+static int32_t fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
 
 static bool toggle_strobe_dbg = false;
 
-static void BitClockSlowTrack0(int);
-static void BitClockSlowTrack1(int);
-static void (*smBitClockSlowTrack)(int) = BitClockSlowTrack0;
+static void BitClockTrack0(int);
+static void BitClockTrack1(int);
+static void (*smBitClockTrack)(int) = BitClockTrack0;
 
-static void BitClockFastTrack0(int);
-static void BitClockFastTrack1(int);
-static void (*smBitClockFastTrack)(int) = BitClockFastTrack0;
 
 typedef struct
 {
@@ -331,66 +330,67 @@ static void init_filter_9k6(void)
     biquad_init_lowpass(&lp1, fs, fc, Q);
 }
 
+
+static void BitClockTrack0(int bit)
+{
+    bit_timer += BIT_TIMER_SCALE;                       // Bit-Timer hochzählen, skaliert mit BIT_TIMER_SCALE für die Fixkomma-Statemachine
+    if (bit_timer >= samples_per_bit)                   // Abtastung der Mitte des Bits erreicht
+    {
+        bit_timer -= samples_per_bit;                   // Zähler um eine Bitdauer zurücksetzen
+        smDecoding(0);                                  // Detektion eines "0"-Bits
+        toggle_strobe_dbg ^= 1;                         // Debug: Zeigt die Bit-Abtastung an 
+        return;
+    }
+    if (bit == 1)                                       // Bitzustand wechselt von "0" auf "1"
+    {
+        smBitClockTrack = BitClockTrack1;
+
+        if (bit_timer > samples_per_half_bit_plus_tol)
+        {
+            bit_timer -= delta_bit_timer;
+            return;
+        }
+
+        if (bit_timer < samples_per_half_bit_minus_tol)
+        {
+            bit_timer += delta_bit_timer;
+            return;
+        }
+    }
+}
+
+static void BitClockTrack1(int bit)                        // Zustand der Basisband-Demodulator-Statemachine: "1"-Bit
+{
+    bit_timer += BIT_TIMER_SCALE;
+    if (bit_timer >= samples_per_bit)                   // Abtastung der Mitte des Bits erreicht
+    {
+        bit_timer -= samples_per_bit;                   // Zähler um eine Bitdauer zurücksetzen
+        smDecoding(1);                                  // Detektion eines "1"-Bits
+        toggle_strobe_dbg ^= 1;                         // Debug: Zeigt die Bit-Abtastung an
+        return;
+    }
+    if (bit == 0)                                       // Bitzustand wechselt von "1" auf "0"
+    {
+        smBitClockTrack = BitClockTrack0;
+
+        if (bit_timer > samples_per_half_bit_plus_tol)
+        {
+            bit_timer -= delta_bit_timer;
+            return;
+        }
+
+        if (bit_timer < samples_per_half_bit_minus_tol)
+        {
+            bit_timer += delta_bit_timer;
+            return;
+        }
+    }
+}
+
+
 // ---------------------------------------------------------------
 // 9600bps baseband - IIR Lowpassfilter - Demodulate Detect Decode
 // ---------------------------------------------------------------
-
-static void BitClockSlowTrack0(int bit)
-{
-    bit_timer += BIT_TIMER_SCALE;
-
-    if (bit_timer >= samples_per_bit)
-    {
-        bit_timer -= samples_per_bit;
-        smDecoding(0);
-        toggle_strobe_dbg ^= 1;
-        return;
-    }
-
-    if (bit == 1)
-    {
-        smBitClockSlowTrack = BitClockSlowTrack1;
-		if (bit_timer > samples_per_half_bit_plus_tol) 
-        { 
-            bit_timer -= samples_per_bit / 32;
-            return;
-        }
-        if (bit_timer < samples_per_half_bit_minus_tol)
-        {
-            bit_timer += samples_per_bit / 32;
-            return;
-        }
-    }
-}
-
-static void BitClockSlowTrack1(int bit)
-{
-    bit_timer += BIT_TIMER_SCALE;
-
-    if (bit_timer >= samples_per_bit)
-    {
-        bit_timer -= samples_per_bit;
-        smDecoding(1);
-        toggle_strobe_dbg ^= 1;
-        return;
-    }
-
-    if (bit == 0)
-    {
-        smBitClockSlowTrack = BitClockSlowTrack0;
-		if (bit_timer > samples_per_half_bit_plus_tol) 
-        {
-            bit_timer -= samples_per_bit / 32;
-			return;
-        }
-        
-		if (bit_timer < samples_per_half_bit_minus_tol) 
-        {
-            bit_timer += samples_per_bit / 32;
-            return;
-        }
-    }
-}
 
 static FskAmplitudes process_fsk_demod_baseband_int(int32_t sample_q31)
 {
@@ -398,9 +398,8 @@ static FskAmplitudes process_fsk_demod_baseband_int(int32_t sample_q31)
 
     const int32_t sample_lpf_q31 = biquad_process_sample(&lp1, sample_q31);
 
-
     bit = (sample_lpf_q31 >= 0) ? 1 : 0;
-    smBitClockSlowTrack(bit);
+    smBitClockTrack(bit);
 
     FskAmplitudes amps;
     amps.amp2 = q31_to_float(toggle_strobe_dbg ? Q31_DEBUG_TENTH : -Q31_DEBUG_TENTH);
@@ -412,67 +411,6 @@ static FskAmplitudes process_fsk_demod_baseband_int(int32_t sample_q31)
 // --------------------------------------------------------------------
 // Mix down - center NCO - IIR Lowpassfilter - Demodulate Detect Decode
 // --------------------------------------------------------------------
-
-static void BitClockFastTrack0(int bit)
-{
-    bit_timer += BIT_TIMER_SCALE;
-
-    if (bit_timer >= samples_per_bit)
-    {
-        bit_timer -= samples_per_bit;
-        smDecoding(0);
-        toggle_strobe_dbg ^= 1;
-        return;
-    }
-
-    if (bit == 1)
-    {
-        smBitClockFastTrack = BitClockFastTrack1;
-
-        if (bit_timer > samples_per_half_bit_plus_tol)
-        {
-            bit_timer -= samples_per_bit / 128;
-            return;
-        }
-
-        if (bit_timer < samples_per_half_bit_minus_tol)
-        {
-            bit_timer += samples_per_bit / 128;
-            return;
-        }
-    }
-}
-
-static void BitClockFastTrack1(int bit)
-{
-    bit_timer += BIT_TIMER_SCALE;
-
-    if (bit_timer >= samples_per_bit)
-    {
-        bit_timer -= samples_per_bit;
-        smDecoding(1);
-        toggle_strobe_dbg ^= 1;
-        return;
-    }
-
-    if (bit == 0)
-    {
-        smBitClockFastTrack = BitClockFastTrack0;
-
-        if (bit_timer > samples_per_half_bit_plus_tol)
-        {
-            bit_timer -= samples_per_bit / 128;
-            return;
-        }
-
-        if (bit_timer < samples_per_half_bit_minus_tol)
-        {
-            bit_timer += samples_per_bit / 128;
-            return;
-        }
-
-    }
-}
 
 static FskAmplitudes process_fsk_demod_center_nco_int(int32_t sample_q31)
 {
@@ -506,7 +444,7 @@ static FskAmplitudes process_fsk_demod_center_nco_int(int32_t sample_q31)
 
     bit = inverse_fsk ? (disc_filt < 0 ? 1 : 0) : (disc_filt > 0 ? 1 : 0);
 
-    smBitClockFastTrack(bit);
+    smBitClockTrack(bit);
 
     FskAmplitudes amps;
     amps.amp2 = q31_to_float(toggle_strobe_dbg ? -Q31_DEBUG_TENTH : Q31_DEBUG_TENTH);
@@ -526,8 +464,7 @@ static void reset_demod_runtime_state(void)
     bit_timer = 0;
     nco_phase_acc = 0;
     toggle_strobe_dbg = false;
-    smBitClockSlowTrack = BitClockSlowTrack0;
-    smBitClockFastTrack = BitClockFastTrack0;
+    smBitClockTrack = BitClockTrack0;
 }
 
 void init_fsk_demod_int(FskMode mode)
@@ -545,8 +482,9 @@ void init_fsk_demod_int(FskMode mode)
         baud_rate = 2.0f * 45.454545f;      // doppelte Baudrate, wegen 1.5 Stopitlänge
         flow = 2125.0;
         fhigh = 2295.0;
-        inverse_fsk = false;
+        inverse_fsk = false;                // Standard FSK (mark = high frequency, space = low frequency)
         smDecoding = process_rtty_uos;
+        fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
         wprintf(L"\n\nModus FSK_RTTY_45_BAUD  %g Hz / %g Hz  set rx to usb   or  f = 438.450 MHz, 438.550 MHz  FM\n\n", flow, fhigh);
         break;
 
@@ -554,10 +492,13 @@ void init_fsk_demod_int(FskMode mode)
         init_filter_50bd_85sh();
         smDemod_int = process_fsk_demod_center_nco_int;
         baud_rate = 2.0f * 50.0f;           // doppelte Baudrate, wegen 1.5 Stopitlänge
-        flow = 1957.5;
-        fhigh = 2042.5;
+        //flow = 1957.5;
+        //fhigh = 2042.5;
+        flow = 1000 - 85.0 / 2;
+        fhigh = 1000 + 85.0 / 2;
         inverse_fsk = true;
         smDecoding = process_rtty;
+        fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
         wprintf(L"\n\nModus FSK_RTTY_50_BAUD  %g Hz / %g Hz   DDH47 : 147.3 kHz   set rx to f - 2kHz USB\n\n", flow, fhigh);
         break;
 
@@ -565,10 +506,13 @@ void init_fsk_demod_int(FskMode mode)
         init_filter_50bd_450sh();
         smDemod_int = process_fsk_demod_center_nco_int;
         baud_rate = 2.0f * 50.0f;           // doppelte Baudrate, wegen 1.5 Stopitlänge     
-        flow = 1775.0;
-        fhigh = 2225.0;
+        //flow = 1775.0f;
+        //fhigh = 2225.0f;
+        flow = 1000 - 450.0 / 2;
+        fhigh = 1000 + 450.0 / 2;
         inverse_fsk = true;
         smDecoding = process_rtty;
+        fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
         wprintf(L"\n\nModus FSK_RTTY_50_BAUD  %g Hz / %g Hz    DDK2 : 4583 kHz   DDH7 : 7646 kHz   DDK9 : 10100.8 kHz   DDH9 : 11039 kHz   DDH8 : 14467.3 kHz  set rx to f - 2kHz USB\n\n", flow, fhigh);
         break;
 
@@ -576,10 +520,13 @@ void init_fsk_demod_int(FskMode mode)
         init_filter_200bd_340sh();
         smDemod_int = process_fsk_demod_center_nco_int;
         baud_rate = 200.0f;
-        flow = 1830.0;
-        fhigh = 2170.0;
+        //flow = 1830.0f;
+        //fhigh = 2170.0f;
+        flow = 1000 - 340.0 / 2;
+        fhigh = 1000 + 340.0 / 2;
         inverse_fsk = true;
         smDecoding = process_efr;
+        fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
         wprintf(L"\n\nModus FSK_EFR_200_BAUD  %g Hz / %g Hz    DCF49 : 129.1 kHz    HGA22 : 135.6 kHz    DCF39 : 139 kHz    set rx to f - 2kHz USB\n\n", flow, fhigh);
         break;
 
@@ -591,6 +538,7 @@ void init_fsk_demod_int(FskMode mode)
         fhigh = 2125.0;
         inverse_fsk = false;
         smDecoding = process_ascii;
+        fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
         wprintf(L"\n\nModus FSK_ASCII_300_BAUD  %g Hz / %g Hz    f = 438.450 MHz, 438.550 MHz  FM\n\n", flow, fhigh);
         break;
 
@@ -602,6 +550,7 @@ void init_fsk_demod_int(FskMode mode)
         fhigh = 2200.0;
         inverse_fsk = false;
         smDecoding = process_ax25;
+        fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
         wprintf(L"\n\nModus FSK_AX25_1200_BAUD  %g Hz / %g Hz   f = 438.450 MHz, 438.550 MHz, 144.800 MHz  FM\n\n", flow, fhigh);
         break;
 
@@ -610,6 +559,7 @@ void init_fsk_demod_int(FskMode mode)
         smDemod_int = process_fsk_demod_baseband_int;
         baud_rate = 9600.0f;
         smDecoding = process_ax25_g3ruh;
+        fraction_bit_clock = 32;                 // Skalierung für die Bit-Clock Recovery
         wprintf(L"\n\nModus FSK_AX25_9600_BAUD    baseband   f = 439.850 MHz  \n\n");
         break;
 
@@ -617,11 +567,12 @@ void init_fsk_demod_int(FskMode mode)
         init_filter_100bd_170sh();
         smDemod_int = process_fsk_demod_center_nco_int;
         baud_rate = 100.0f;
-        flow = 1500 - 170.0/2;
-        fhigh = 1500 + 170.0/2;
+        flow = 1000 - 170.0 / 2;
+        fhigh = 1000 + 170.0 / 2;
         inverse_fsk = false;
         sitorb_reset();
         smDecoding = process_sitorb;
+        fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
         wprintf(L"\n\nModus FSK_SITORB_100_BAUD  %g Hz / %g Hz   f = 490 kHz, 518 kHz, 4209.5 kHz, 12579 kHz    set rx to f - 1500 Hz USB\n\n", flow, fhigh);
         break;
 
@@ -640,6 +591,7 @@ void init_fsk_demod_int(FskMode mode)
     samples_per_half_bit = (int32_t)llround(((double)SAMPLING_RATE / (double)baud_rate) * (double)BIT_TIMER_SCALE / (double)2.0);
     samples_per_half_bit_plus_tol = (int32_t)llround(((double)SAMPLING_RATE / (double)baud_rate) * (double)BIT_TIMER_SCALE / (double)2.0 * 1.01);
     samples_per_half_bit_minus_tol = (int32_t)llround(((double)SAMPLING_RATE / (double)baud_rate) * (double)BIT_TIMER_SCALE / (double)2.0 * 0.99);
+    delta_bit_timer = samples_per_bit / fraction_bit_clock;
 
     reset_demod_runtime_state();
 }

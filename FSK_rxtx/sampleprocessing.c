@@ -7,8 +7,13 @@
 #include <windows.h>
 #include <string.h>
 #include "config.h"
-#include "fsk_demod_float.h"              // <-- nicht löschen
-//#include "fsk_demod_int.h"
+
+#if demod_int
+    #include "fsk_demod_int.h"    // <-- nicht löschen
+#else
+    #include "fsk_demod_float.h"  // <-- nicht löschen
+#endif
+
 #define _USE_MATH_DEFINES
 #include <math.h>
 
@@ -38,22 +43,28 @@ static int audioCallback(const void* inputBuffer, void* outputBuffer, unsigned l
 
     for (unsigned long i = 0; i < framesPerBuffer; i++)
     {
-        //if (output)
-        //{
-        //    output[i * 2] = input[i];         // Linker Kanal Debugging    <-- nicht löschen
-        //    output[i * 2 + 1] = input[i];     // Rechter Kanal Debugging   <-- nicht löschen
-        //}
+        #if DEBUG == 3
+            if (output)
+            {
+                output[i * 2] = input[i];         // Linker Kanal Debugging    <-- nicht löschen
+                output[i * 2 + 1] = input[i];     // Rechter Kanal Debugging   <-- nicht löschen
+            }
+        #endif
 
-        // int32_t sample_q31 = float_to_q31(input[i] );  // <-- nicht löschen
-		// FskAmplitudes amp = smDemod_int(sample_q31);   // FSK-Demodulation int32-Version <-- nicht löschen
+        #if demod_int
+            int32_t sample_q31 = float_to_q31(input[i] );  // <-- nicht löschen
+		    FskAmplitudes amp = smDemod_int(sample_q31);   // FSK-Demodulation int32-Version <-- nicht löschen
+        #else
+            FskAmplitudes amp = smDemod_float(input[i]);      // FSK-Demodulation float-Version  <-- nicht löschen
+        #endif
 
-        FskAmplitudes amp = smDemod_float(input[i]);      // FSK-Demodulation float-Version  <-- nicht löschen
-
-        if (output)
-        {
-            output[i * 2] = amp.amp1;           // Linker Kanal debugging
-            output[i * 2 + 1] = amp.amp2;       // Rechter Kanal debugging
-        }
+        #if DEBUG == 1
+            if (output)
+            {
+                output[i * 2] = amp.amp1;           // Linker Kanal debugging
+                output[i * 2 + 1] = amp.amp2;       // Rechter Kanal debugging
+            }
+        #endif
     }
     return paContinue;
 }
