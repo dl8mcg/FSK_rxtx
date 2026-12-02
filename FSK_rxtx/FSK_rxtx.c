@@ -79,6 +79,7 @@ void setmodus(modus)
         case 6: init_fsk_demod_float(FSK_AX25_1200_BAUD_1000Hz); break;
         case 7: init_fsk_demod_float(FSK_AX25_9600_BAUD); break;
         case 8: init_fsk_demod_float(FSK_SITORB_100_BAUD); break;
+		case 9: init_fsk_demod_float(FSK_POCSAG_1200_BAUD); break;
     }
 #endif
 }
@@ -141,12 +142,12 @@ int main(int argc, char* argv[])
             switch (key)
             {
                 case KEY_PGUP:
-                    modus = (modus % 8) + 1;
+                    modus = (modus % 9) + 1;
                     setmodus(modus);
                     break;
 
                 case KEY_PGDN:
-                    modus = (modus == 1) ? 8 : modus - 1;
+                    modus = (modus == 1) ? 9 : modus - 1;
                     setmodus(modus);
                     break;
             }

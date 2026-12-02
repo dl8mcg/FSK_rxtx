@@ -16,7 +16,8 @@ typedef enum
     FSK_ASCII_300_BAUD_850Hz,
     FSK_AX25_1200_BAUD_1000Hz,
     FSK_AX25_9600_BAUD,
-    FSK_SITORB_100_BAUD
+    FSK_SITORB_100_BAUD,
+	FSK_POCSAG_1200_BAUD
 } FskMode;
 
 typedef struct

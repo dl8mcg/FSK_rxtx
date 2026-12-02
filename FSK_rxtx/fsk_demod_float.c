@@ -14,6 +14,7 @@
 #include "fsk_decode_efr.h"
 #include "fsk_decode_ax25_g3ruh.h"
 #include "fsk_decode_sitorb.h"
+#include "fsk_decode_pocsag.h"
 
  FskAmplitudes process_fsk_demod_baseband_float(float sample);
  FskAmplitudes process_fsk_demod_center_nco_float(float sample);
@@ -251,6 +252,14 @@ static void init_filter_9k6(void)
     biquad_init_lowpass(&lp1, fs, fc, Q);
 }
 
+static void init_filter_1k2(void)
+{
+    float fs = SAMPLING_RATE;
+    float fc = 1200.f;      // Filtereckfrequenz : datenrate
+    float Q = 0.707f;       // Filterverlauf ohne Überschwingen
+
+    biquad_init_lowpass(&lp1, fs, fc, Q);
+}
 
 static void BitClockTrack0(int bit)
 {
@@ -309,9 +318,9 @@ static void BitClockTrack1(int bit)                        // Zustand der Basisb
 }
 
 
-// ---------------------------------------------------------------
-// 9600bps baseband - IIR Lowpassfilter - Demodulate Detect Decode
-// ---------------------------------------------------------------
+// ----------------------------------------------------
+// 9600bps baseband - IIR Lowpassfilter - Detect Decode
+// ----------------------------------------------------
 
 static FskAmplitudes process_fsk_demod_baseband_float(float sample)
 {
@@ -507,6 +516,16 @@ void init_fsk_demod_float(FskMode mode)
             smDecoding = process_sitorb;
 			fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
             wprintf(L"\n\nModus FSK_SITORB_100_BAUD  %g Hz / %g Hz   f = 490 kHz, 518 kHz, 4209.5 kHz, 12579 kHz    set rx to f - 1kHz USB\n\n", flow, fhigh);
+            break;
+
+        case FSK_POCSAG_1200_BAUD:
+            init_filter_1k2();
+            smDemod_float = process_fsk_demod_baseband_float;
+            baud_rate = 1200.0f;
+            //pocsag_reset();
+            smDecoding = process_pocsag;
+            fraction_bit_clock = 32;                 // Skalierung für die Bit-Clock Recovery
+            wprintf(L"\n\nModus FSK_POCSAG_1200_BAUD    baseband   f = 439.9875 MHz  \n\n");
             break;
 
         default:

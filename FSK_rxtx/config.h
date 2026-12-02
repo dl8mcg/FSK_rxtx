@@ -25,7 +25,7 @@
 //#define SAMPLING_RATE 192000.0f
 //#define SAMPLING_RATE 384000.0f
 
-#define demod_int true  // true = integer-Version, false = float-Version
+#define demod_int false  // false = float-Version, true = integer-Version
 
 #define DEBUG 1
 

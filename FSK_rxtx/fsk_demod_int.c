@@ -388,9 +388,9 @@ static void BitClockTrack1(int bit)                        // Zustand der Basisb
 }
 
 
-// ---------------------------------------------------------------
-// 9600bps baseband - IIR Lowpassfilter - Demodulate Detect Decode
-// ---------------------------------------------------------------
+// -----------------------------------------------------
+// 9600bps baseband - IIR Lowpassfilter -  Detect Decode
+// -----------------------------------------------------
 
 static FskAmplitudes process_fsk_demod_baseband_int(int32_t sample_q31)
 {
