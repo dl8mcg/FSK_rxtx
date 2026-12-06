@@ -1,5 +1,5 @@
 /*
-*   by dl8mcg Jan. 2025 to Nov. 2026       Hauptprogramm
+*   by dl8mcg Jan. 2025 to Dec. 2026       Hauptprogramm
 */
 
 #include <stdio.h>

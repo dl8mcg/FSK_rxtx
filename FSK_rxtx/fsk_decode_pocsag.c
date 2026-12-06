@@ -16,7 +16,7 @@
 
 #define POCSAG_HEX_DUMP      0   /* 1 = zusätzlich Rohworte als Hex ausgeben */
 #define POCSAG_UMLAUTE_CP850 0   /* 1 = DIN-66003-Umlaute auf CP850-Konsole abbilden */
-#define POCSAG_STATS         1   /* 1 = pro Batch Statistik (korrigiert/fehlerhaft) ausgeben */
+#define POCSAG_STATS         0   /* 1 = pro Batch Statistik (korrigiert/fehlerhaft) ausgeben */
 
 /* Fehlerschutz */
 #ifndef POCSAG_SYNC_MAX_ERR
@@ -323,7 +323,7 @@ void state_frames(uint32_t codeword)
 		writeToRingBufferFormatted("\n");
 #endif
 #if POCSAG_STATS
-		writeToRingBufferFormatted("\n\n<Batch: %u korrigiert, %u fehlerhaft>\n", st_fixed, st_bad);
+		writeToRingBufferFormatted("<Batch: %u korrigiert, %u fehlerhaft>\n", st_fixed, st_bad);
 		st_fixed = st_bad = 0;
 #endif
 		smPocsag = state_sync;
