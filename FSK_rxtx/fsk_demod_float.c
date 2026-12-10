@@ -16,9 +16,9 @@
 #include "fsk_decode_sitorb.h"
 #include "fsk_decode_pocsag.h"
 
- FskAmplitudes process_fsk_demod_baseband_float(float sample);
- FskAmplitudes process_fsk_demod_center_nco_float(float sample);
- FskAmplitudes(*smDemod_float)(float) = process_fsk_demod_center_nco_float;      // State Machine Demodulate and Detect
+FskAmplitudes process_fsk_demod_baseband_float(float sample);
+FskAmplitudes process_fsk_demod_center_nco_float(float sample);
+FskAmplitudes(*smDemod_float)(float) = process_fsk_demod_center_nco_float;      // State Machine Demodulate and Detect
 
 static void (*smDecoding)(uint8_t) = process_rtty;                  // State Machine Decode
 

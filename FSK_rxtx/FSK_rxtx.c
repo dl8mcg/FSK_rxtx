@@ -28,27 +28,27 @@
 
 uint8_t modus = 1;
 
-/*
- * Liefert bei erweiterten Konsolentasten direkt den Scan-Code (z. B. 73 für
- * Page-Up).  _getch() liefert dafür zuerst 0 oder 0xE0 und anschließend den
- * eigentlichen Scan-Code.  Normale Tasten werden unverändert geliefert.
- */
+
+// Prüft, ob ein Tastendruck vorliegt, ohne auf Eingabe zu warten.
+// Normale Tasten werden direkt zurückgegeben.
+// Bei erweiterten Tasten (Pfeiltasten, Funktionstasten usw.)
+// wird das Präfixbyte (0x00 oder 0xE0) verworfen und der
+// eigentliche Tastencode zurückgegeben.
+// Rückgabewert:
+//   >= 0 : Tastencode
+//   -1   : keine Taste gedrückt
 int read_key(void)
 {
     int key;
-
     if (_kbhit())
     {
-        key = _getch();
-
+        key = _getch(); 
         if (key == 0 || key == 0xE0)
         {
-            return _getch();
+            return _getch();  
         }
-
         return key;
     }
-
     return -1;
 }
 
@@ -91,13 +91,9 @@ int main(int argc, char* argv[])
     * Wurde diese EXE als RX-Konsolenprozess gestartet?
     * --------------------------------------------------------
     */
-    if (argc >= 4 &&
-        strcmp(argv[1], "--console") == 0)
+    if (argc >= 4 && strcmp(argv[1], "--console") == 0)
     {
-        return console_child(
-            argv[2],
-            argv[3]
-        );
+        return console_child( argv[2], argv[3] );
     }
 
 
@@ -106,9 +102,12 @@ int main(int argc, char* argv[])
      * Normaler FSK-RX/TX-Hauptprozess
      * --------------------------------------------------------
      */
-
-    SetConsoleOutputCP(CP_UTF8);
-    SetConsoleCP(CP_UTF8);
+    
+    // Eingabe- und Ausgabecodepage der Konsole auf Windows-1252 setzen,
+    // damit empfangene und ausgegebene Zeichen (z.B. Umlaute) unverändert
+    // als CP1252 interpretiert und dargestellt werden.
+	SetConsoleCP(1252);             
+    SetConsoleOutputCP(1252);
 
     printf("                           RYTLTYTL                                          by dl8mcg 2026\n\n");
     printf("            Mit den Page-Up- und Pade-Down-Tasten den Modus auszuwählen \n\n");
@@ -134,11 +133,9 @@ int main(int argc, char* argv[])
     {
 		int handled_event = 0;            // Flag, um zu erkennen, ob etwas zu tun war (Tastendruck oder empfangenes Zeichen)
         int key = read_key();
-
         if (key != -1)
         {
 			handled_event = 1;              // eine Taste wurde gedrückt
-
             switch (key)
             {
                 case KEY_PGUP:
@@ -150,6 +147,21 @@ int main(int argc, char* argv[])
                     modus = (modus == 1) ? 9 : modus - 1;
                     setmodus(modus);
                     break;
+
+                case '\b':
+                    txbuf_backspace();
+                    printf("\b \b");
+                    break;
+
+                case '\r':
+                    txbuf_enter();
+                    printf("\n");
+                    break;
+
+                default:
+                    txbuf_put((char)key);
+                    printf("%c", key);
+                    break;
             }
         }
 
@@ -157,109 +169,27 @@ int main(int argc, char* argv[])
         if (readbuf(&value))                // ins FSK RX - Fenster jedes empfangene Zeichen sofort ausgeben
         {
 			handled_event = 1;              // ein Zeichen wurde empfangen
-
-            static uint8_t last_was_cr = 0;
-
-            /* CR behandeln */
-            if (value == '\r')
-            {
-                printf_rx("\n");
-                last_was_cr = 1;
-                continue;
-            }
-
-            /* LF behandeln */
-            if (value == '\n')
-            {
-                if (!last_was_cr)
-                    printf_rx("\n");
-
-                last_was_cr = 0;
-                continue;
-            }
-
-            last_was_cr = 0;
-
-            /* normales ASCII */
-            if (value < 0x80)
-            {
-                printf_rx("%c", value);
-            }
-            else
-            {   // Sonderzeichen in UTF8 wandeln
-                printf_rx           
-                (
-                    "%c%c",
-                    0xC0 | (value >> 6),
-                    0x80 | (value & 0x3F)
-                );
-            }
+            printf_rx("%c", value);  // Sonderzeichen direkt ausgeben, ohne UTF8-Wandlung
         }
-
 
         const char* packet;
-
 		if (ax25_packet_get(&packet))           // ins FSK PACKET - Fenster fehlerfrei empfangene Packete ausgeben
         {
-            char packet_utf8[AX25_PACKET_BUFFER_SIZE * 2];
-            const unsigned char* src = (const unsigned char*)packet;
-            size_t dst = 0;
-
-			handled_event = 1;                  // ein Packet wurde empfangen                  
-
-            while (*src != '\0' && dst < sizeof(packet_utf8) - 1)
-            {
-                unsigned char value = *src++;
-
-                static uint8_t last_was_cr = 0;
-
-                /* CR behandeln */
-                if (value == '\r')
-                {
-                    packet_utf8[dst++] = '\n';
-                    last_was_cr = 1;
-                    continue;
-                }
-
-                /* LF behandeln */
-                if (value == '\n')
-                {
-                    if (!last_was_cr)
-                    {
-                        packet_utf8[dst++] = '\n';
-                    }
-
-                    last_was_cr = 0;
-                    continue;
-                }
-
-                last_was_cr = 0;
-
-                /* normales ASCII */
-                if (value < 0x80)
-                {
-                    packet_utf8[dst++] = (char)value;
-                }
-                else
-                {   // Sonderzeichen in UTF8 wandeln
-                    if (dst + 2 >= sizeof(packet_utf8))
-                        break;
-
-                    packet_utf8[dst++] = (char)(0xC0 | (value >> 6));
-                    packet_utf8[dst++] = (char)(0x80 | (value & 0x3F));
-                }
-            }
-
-            packet_utf8[dst] = '\0';    // 0 am Ende des Strings
-
-            printf_pkt("%s", packet_utf8);
+            printf_pkt("%s", packet);
             ax25_packet_release();
         }
-
 
         if (!handled_event)
         {
 			Sleep(1);                           // CPU-Last reduzieren, wenn gerade nichts zu tun ist (keine Tasteneingabe und kein empfangenes Zeichen)
+        }
+
+        if (txbuf_ready())
+        {
+            const char* msg = txbuf_getline();
+			printf("TX: %s\n", msg);
+            //transmit_message(msg);
+            txbuf_clear();
         }
 
     }

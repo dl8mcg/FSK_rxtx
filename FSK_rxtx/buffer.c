@@ -1,5 +1,5 @@
 /*
-*   by dl8mcg Jan. 2025 to Nov. 2026       Ringbuffer für dekodierte Zeichen
+*   by dl8mcg Jan. 2025 to Dec. 2026       Ringbuffer für dekodierte Zeichen
 */
 
 #include "buffer.h"
@@ -10,6 +10,15 @@
 char ringbuffer[RINGBUFFER_SIZE];
 volatile uint16_t write_index = 0;  // Schreibzeiger 
 volatile uint16_t read_index = 0;   // Lesezeiger 
+
+
+/* --------------------------------------------------
+ * TX-Buffer
+ * -------------------------------------------------- */
+static char tx_buffer[TX_BUFFER_SIZE];
+static int tx_len = 0;
+static int tx_line_ready = 0;
+
 
 void writeToRingBuffer(const char* text) 
 {
@@ -47,7 +56,6 @@ void writebuf(char val)
         ringbuffer[write_index] = val; 
         write_index = next_write_index;        
     }
-
 }
 
 bool readbuf(char* val)
@@ -104,7 +112,6 @@ void ax25_packet_start(void)
         write_length = &length_b;
         write_ready = &ready_b;
     }
-
     *write_length = 0;
     write_data[0] = '\0';
 }
@@ -125,7 +132,6 @@ void ax25_packet_finish(void)
 {
     write_data[*write_length] = '\0';
     *write_ready = 1;
-
     write_buffer ^= 1;
 }
 
@@ -170,8 +176,47 @@ void ax25_packet_release(void)
         ready_a = 0;
     else
         ready_b = 0;
-
     read_buffer ^= 1;
 }
 
+
+void txbuf_put(char c)
+{
+    if (tx_len < (TX_BUFFER_SIZE - 1))
+    {
+        tx_buffer[tx_len++] = c;
+        tx_buffer[tx_len] = '\0';
+    }
+}
+
+void txbuf_backspace(void)
+{
+    if (tx_len > 0)
+    {
+        tx_len--;
+        tx_buffer[tx_len] = '\0';
+    }
+}
+
+void txbuf_enter(void)
+{
+    tx_line_ready = 1;
+}
+
+int txbuf_ready(void)
+{
+    return tx_line_ready;
+}
+
+const char* txbuf_getline(void)
+{
+    return tx_buffer;
+}
+
+void txbuf_clear(void)
+{
+    tx_len = 0;
+    tx_buffer[0] = '\0';
+    tx_line_ready = 0;
+}
 

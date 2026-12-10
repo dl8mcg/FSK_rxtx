@@ -31,11 +31,9 @@
 
 static uint32_t word_count = 0;
 static uint32_t bit_count = 0;
-
 static void state_sync(uint32_t codeword);
 static void state_frames(uint32_t codeword);
 static void (*smPocsag)(uint32_t codeword) = state_sync;      // Initialzustand
-
 static uint32_t shift_reg = 0;          // Schieberegister 
 
 /* ---------- BCH(31,21) + Parität ---------- */

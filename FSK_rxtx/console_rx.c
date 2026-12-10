@@ -1,5 +1,5 @@
 /*
-*   by dl8mcg Okt. 2026 to Nov. 2026       Konsolenfenster
+*   by dl8mcg Okt. 2026 to Dec. 2026       Konsolenfenster
 */
 
 #define _CRT_SECURE_NO_WARNINGS
@@ -43,10 +43,7 @@ static void console_set_pipe_nonblocking(HANDLE pipe)
 
 /* Die Anzeige darf den Decoder nie anhalten.  Bei einer vollen Pipe wird
    deshalb nur der aktuelle Anzeige-Block verworfen. */
-static void console_write_display(
-    HANDLE* pipe,
-    const char* buffer,
-    DWORD length)
+static void console_write_display( HANDLE* pipe, const char* buffer, DWORD length)
 {
     DWORD written;
 
@@ -88,9 +85,7 @@ static void console_write_display(
  * ============================================================
  */
 
-static HANDLE console_open_channel(
-    const char* pipe_prefix,
-    const char* title)
+static HANDLE console_open_channel( const char* pipe_prefix, const char* title ) 
 {
     char pipe_name[128];
     char exe_name[MAX_PATH];
@@ -120,13 +115,7 @@ static HANDLE console_open_channel(
 
     pid = GetCurrentProcessId();
 
-    sprintf_s(
-        pipe_name,
-        sizeof(pipe_name),
-        "\\\\.\\pipe\\%s_%lu",
-        pipe_prefix,
-        (unsigned long)pid
-    );
+    sprintf_s( pipe_name, sizeof(pipe_name), "\\\\.\\pipe\\%s_%lu", pipe_prefix, (unsigned long)pid );
 
 
     /*
@@ -160,13 +149,9 @@ static HANDLE console_open_channel(
      * --------------------------------------------------------
  */
 
-    if (GetModuleFileNameA(
-        NULL,
-        exe_name,
-        sizeof(exe_name)) == 0)
+    if (GetModuleFileNameA( NULL, exe_name, sizeof(exe_name)) == 0) 
     {
         CloseHandle(hPipeServer);
-
         return INVALID_HANDLE_VALUE;
     }
 
@@ -202,23 +187,15 @@ static HANDLE console_open_channel(
      * --------------------------------------------------------
      */
 
-    ZeroMemory(
-        &si,
-        sizeof(si)
-    );
+    ZeroMemory( &si, sizeof(si) );
 
     si.cb = sizeof(si);
-
 
     /*
      * PROCESS_INFORMATION
      */
 
-    ZeroMemory(
-        &pi,
-        sizeof(pi)
-    );
-
+    ZeroMemory( &pi, sizeof(pi) );
 
     /*
      * --------------------------------------------------------
@@ -261,9 +238,7 @@ static HANDLE console_open_channel(
      * --------------------------------------------------------
      */
 
-    if (!ConnectNamedPipe(
-        hPipeServer,
-        NULL))
+    if (!ConnectNamedPipe( hPipeServer, NULL))
     {
         DWORD error;
 
@@ -277,9 +252,7 @@ static HANDLE console_open_channel(
         }
     }
 
-
     console_set_pipe_nonblocking(hPipeServer);
-
 
     /*
      * Verbindung steht.
@@ -306,18 +279,12 @@ int console_rx_open(const char* title)
 {
     HANDLE h;
 
-
-    h = console_open_channel(
-        "FSK_RX",
-        title ? title : "FSK RX"
-    );
-
+    h = console_open_channel( "FSK_RX", title ? title : "FSK RX" );
 
     if (h == INVALID_HANDLE_VALUE)
     {
         return -1;
     }
-
 
     hPipeRx = h;
 
@@ -363,11 +330,7 @@ void printf_rx(const char* format, ...)
      * Argumente wie bei printf() formatieren.
      */
 
-    va_start(
-        args,
-        format
-    );
-
+    va_start( args, format );
 
     n = vsnprintf_s(
         buffer,
@@ -376,7 +339,6 @@ void printf_rx(const char* format, ...)
         format,
         args
     );
-
 
     va_end(args);
 
@@ -457,18 +419,12 @@ int console_pkt_open(const char* title)
 {
     HANDLE h;
 
-
-    h = console_open_channel(
-        "FSK_PKT",
-        title ? title : "FSK PACKETS"
-    );
-
+    h = console_open_channel( "FSK_PKT", title ? title : "FSK PACKETS" );
 
     if (h == INVALID_HANDLE_VALUE)
     {
         return -1;
     }
-
 
     hPipePkt = h;
 
@@ -504,7 +460,6 @@ void printf_pkt(const char* format, ...)
     {
         return;
     }
-
 
     /*
      * Argumente wie bei printf() formatieren.
@@ -572,20 +527,13 @@ void console_pkt_close(void)
  * ============================================================
  */
 
-int console_child(
-    const char* pipe_name,
-    const char* title)
+int console_child( const char* pipe_name, const char* title )
 {
     HANDLE pipe;
-
     HANDLE stdout_handle;
-
     char buffer[4096];
-
     DWORD n;
-
     DWORD written;
-
 
     /*
      * --------------------------------------------------------
@@ -598,17 +546,15 @@ int console_child(
         SetConsoleTitleA(title);
     }
 
-
     /*
-     * --------------------------------------------------------
-     * UTF-8
-     * --------------------------------------------------------
+	 * ------------------------------------------------------------------------
+     * Codepage auf Windows-1252 setzen. 
+     * Umlaute und Sonderzeichen werden ohne Umcodierung richtig dargestellt.
+	 * -------------------------------------------------------------------------
      */
 
-    SetConsoleOutputCP(CP_UTF8);
-
-    SetConsoleCP(CP_UTF8);
-
+    SetConsoleOutputCP(1252);
+    SetConsoleCP(1252);
 
     /*
      * --------------------------------------------------------
@@ -629,10 +575,7 @@ int console_child(
 
     if (pipe == INVALID_HANDLE_VALUE)
     {
-        printf(
-            "Pipe konnte nicht geoeffnet werden.\n"
-        );
-
+        printf( "Pipe konnte nicht geoeffnet werden.\n" );
         return 1;
     }
 
@@ -663,15 +606,13 @@ int console_child(
      * --------------------------------------------------------
      */
 
-    stdout_handle =
-        GetStdHandle(STD_OUTPUT_HANDLE);
-
+    stdout_handle = GetStdHandle(STD_OUTPUT_HANDLE);
 
     /*
      * --------------------------------------------------------
      * Empfangsschleife
      * --------------------------------------------------------
- */
+     */
 
     while (1)
     {
@@ -716,8 +657,6 @@ int console_child(
      */
 
     CloseHandle(pipe);
-
-
     return 0;
 }
 
