@@ -25,15 +25,15 @@ static void stateContent2();
 static void stateContent3();
 static void (*smContent)() = stateContent0;
 
-static uint8_t rxbyte = 0;          // Schieberegister fÃ¼r destuffed Datenbits
-static uint8_t raw_shift_reg = 0;   // Schieberegister fÃ¼r Flag-Erkennung (vor Destuffing!)
+static uint8_t rxbyte = 0;          // Schieberegister für destuffed Datenbits
+static uint8_t raw_shift_reg = 0;   // Schieberegister für Flag-Erkennung (vor Destuffing!)
 static uint8_t oldbit = 0;
 static uint8_t bitcnt = 0;
 static uint8_t onecnt = 0;
 static bool    rxbit = false;
 static uint16_t current_crc = 0xFFFF;
 
-// Puffer fÃ¼r verzÃ¶gerte Ausgabe von 2 Bytes (Pipeline)
+// Puffer für verzögerte Ausgabe von 2 Bytes (Pipeline)
 static uint8_t delay1 = 0;
 static uint8_t delay2 = 0;
 static uint8_t delay_count = 0;
@@ -44,7 +44,7 @@ static inline uint16_t update_crc(uint16_t crc, uint8_t data)
     uint16_t c = crc;
     uint8_t d = data;
 
-    // Verarbeite LSB zuerst â€” entspricht Ursprungscode, nur effizienter geschrieben.
+    // Verarbeite LSB zuerst — entspricht Ursprungscode, nur effizienter geschrieben.
     for (int i = 0; i < 8; ++i) 
     {
         uint16_t mix = ((c >> 15) & 1) ^ (d & 1);
@@ -61,26 +61,26 @@ void process_ax25(uint8_t bit)
     rxbit = (bit == oldbit) ? 1 : 0;
     oldbit = bit;
 
-    // 2. Raw-Schieberegister IMMER befÃ¼llen (vor Destuffing) â†’ Flag-Erkennung
+    // 2. Raw-Schieberegister IMMER befüllen (vor Destuffing) ? Flag-Erkennung
     raw_shift_reg = (raw_shift_reg >> 1) | (rxbit << 7);
 
-    // 3. Bit-Destuffing: Nach fÃ¼nf Einsen folgende Null ist gestopft â†’ verwerfen
+    // 3. Bit-Destuffing: Nach fünf Einsen folgende Null ist gestopft ? verwerfen
     if ((onecnt == 5) && (rxbit == 0))
     {
         onecnt = 0;
-        return;             // Gestopftes Bit: NICHT in rxbyte schieben, NICHT zÃ¤hlen
+        return;             // Gestopftes Bit: NICHT in rxbyte schieben, NICHT zählen
     }
 
-    // 4. Datenschieberegister befÃ¼llen (nur echte, destuffed Bits)
+    // 4. Datenschieberegister befüllen (nur echte, destuffed Bits)
     rxbyte = (rxbyte >> 1) | (rxbit << 7);
 
-    // 5. Eins-ZÃ¤hler aktualisieren
+    // 5. Eins-Zähler aktualisieren
     if (rxbit == 1)
         onecnt++;
     else
         onecnt = 0;
 
-    // 6. Abort-Sequenz: mehr als 7 aufeinanderfolgende Einsen â†’ Frame verwerfen
+    // 6. Abort-Sequenz: mehr als 7 aufeinanderfolgende Einsen ? Frame verwerfen
     if (onecnt > 7)
     {
         onecnt = 0;
@@ -105,7 +105,7 @@ void stateFrame00()          // Warte auf das erste Flag (0x7E)
     }
 }
 
-void stateFrame01()          // Warte auf das zweite Flag (0x7E), direkt anschlieÃŸend
+void stateFrame01()          // Warte auf das zweite Flag (0x7E), direkt anschließend
 {
     bitcnt++;
 
@@ -119,12 +119,12 @@ void stateFrame01()          // Warte auf das zweite Flag (0x7E), direkt anschli
         else
         {
             bitcnt = 0;
-            smFrame = stateFrame00;   // Kein Flag â†’ zurÃ¼cksetzen
+            smFrame = stateFrame00;   // Kein Flag ? zurücksetzen
         }
     }
 }
 
-void stateFrame02()          // Warte auf das dritte Flag (0x7E), direkt anschlieÃŸend
+void stateFrame02()          // Warte auf das dritte Flag (0x7E), direkt anschließend
 {
     bitcnt++;
 
@@ -138,12 +138,12 @@ void stateFrame02()          // Warte auf das dritte Flag (0x7E), direkt anschli
         else
         {
             bitcnt = 0;
-            smFrame = stateFrame00;   // Kein Flag â†’ zurÃ¼cksetzen
+            smFrame = stateFrame00;   // Kein Flag ? zurücksetzen
         }
     }
 }
 
-void stateFrame03()          // Warte auf das dritte Flag (0x7E), direkt anschlieÃŸend
+void stateFrame03()          // Warte auf das dritte Flag (0x7E), direkt anschließend
 {
     bitcnt++;
 
@@ -157,14 +157,14 @@ void stateFrame03()          // Warte auf das dritte Flag (0x7E), direkt anschli
         else
         {
             bitcnt = 0;
-            smFrame = stateFrame00;   // Kein Flag â†’ zurÃ¼cksetzen
+            smFrame = stateFrame00;   // Kein Flag ? zurücksetzen
         }
     }
 }
 
-void stateFrame1()          // Flag empfangen â€“ warte auf erstes Nutzdaten-Byte
+void stateFrame1()          // Flag empfangen – warte auf erstes Nutzdaten-Byte
 {
-    // Weiteres Flag empfangen â†’ ZÃ¤hler neu starten, in stateFrame1 bleiben
+    // Weiteres Flag empfangen ? Zähler neu starten, in stateFrame1 bleiben
     if (raw_shift_reg == 0x7E)
     {
         bitcnt = 0;
@@ -172,7 +172,7 @@ void stateFrame1()          // Flag empfangen â€“ warte auf erstes Nutzdaten-Byt
     }
 
     bitcnt++;
-    if (bitcnt < 8)         // Noch kein vollstÃ¤ndiges Byte
+    if (bitcnt < 8)         // Noch kein vollständiges Byte
         return;
 
     current_crc = 0xFFFF;
@@ -186,7 +186,7 @@ void stateFrame1()          // Flag empfangen â€“ warte auf erstes Nutzdaten-Byt
     ax25_packet_put('\n');
 
 
-    // Erstes vollstÃ¤ndiges Datenbyte nach dem Flag
+    // Erstes vollständiges Datenbyte nach dem Flag
     bitcnt = 0;
     smContent = stateContent0;
     smContent();            // Byte verarbeiten
@@ -195,11 +195,11 @@ void stateFrame1()          // Flag empfangen â€“ warte auf erstes Nutzdaten-Byt
 
 void stateFrame2()          // Nutzdaten empfangen
 {
-    // Flag erkannt â†’ End-Flag (bzw. nÃ¤chster Frame beginnt)
+    // Flag erkannt ? End-Flag (bzw. nächster Frame beginnt)
     if (raw_shift_reg == 0x7E)
     {
         bitcnt = 0;
-		smContent = stateContent0;  // Content-State-Machine zurÃ¼cksetzen fÃ¼r nÃ¤chsten Frame
+		smContent = stateContent0;  // Content-State-Machine zurücksetzen für nächsten Frame
         delay_count = 0;
         delay1 = 0;
         delay2 = 0;
@@ -226,7 +226,7 @@ void stateFrame2()          // Nutzdaten empfangen
     }
 
     bitcnt++;
-    if (bitcnt == 8)        // VollstÃ¤ndiges Datenbyte wurde empfangen
+    if (bitcnt == 8)        // Vollständiges Datenbyte wurde empfangen
     {
         bitcnt = 0;
         smContent();
@@ -234,7 +234,7 @@ void stateFrame2()          // Nutzdaten empfangen
 }
 
 // ---------------------------------------------------------------------------
-// Content-State-Machine  (Adressen â†’ Control â†’ PID â†’ Info)
+// Content-State-Machine  (Adressen ? Control ? PID ? Info)
 // ---------------------------------------------------------------------------
 
 void stateContent0()        // Adressfelder: Zeichen sind um 1 Bit nach links geshiftet
@@ -244,7 +244,7 @@ void stateContent0()        // Adressfelder: Zeichen sind um 1 Bit nach links ge
     writebuf(rxbyte >> 1);
     ax25_packet_put(rxbyte >> 1);
 
-    if (rxbyte & 0x01)      // LSB gesetzt â†’ letztes Adressbyte
+    if (rxbyte & 0x01)      // LSB gesetzt ? letztes Adressbyte
     {
 		//writeax25tobuf('\n');
         writebuf('\n');
@@ -252,7 +252,7 @@ void stateContent0()        // Adressfelder: Zeichen sind um 1 Bit nach links ge
         smContent = stateContent1;
     }
 
-	delay_count = 0;        // Pipeline zurÃ¼cksetzen
+	delay_count = 0;        // Pipeline zurücksetzen
 }
 
 void stateContent1()        // Control-Byte
@@ -260,12 +260,12 @@ void stateContent1()        // Control-Byte
     current_crc = update_crc(current_crc, rxbyte);
     if (!(rxbyte & 0x01))
     {
-        smContent = stateContent2;  // I-Frame â†’ PID folgt
+        smContent = stateContent2;  // I-Frame ? PID folgt
         return;
     }
     if ((rxbyte & 0x03) == 0x01)
     {
-        smContent = stateContent3;  // S-Frame â†’ direkt Info/Ende
+        smContent = stateContent3;  // S-Frame ? direkt Info/Ende
         return;
     }
     smContent = stateContent2;      // U-Frame
@@ -291,7 +291,7 @@ void stateContent3()        // Info-Feld: Nutzdaten ausgeben
         return;
     }
 
-    // Ã¤ltestes Byte ausgeben
+    // ältestes Byte ausgeben
 	writebuf(delay1);
 	ax25_packet_put(delay1);
 

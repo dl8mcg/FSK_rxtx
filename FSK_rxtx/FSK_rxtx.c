@@ -12,9 +12,9 @@
 #include "config.h"
 
 #if demod_int
-#include "fsk_demod_int.h"    // <-- nicht lÃ¶schen
+#include "fsk_demod_int.h"    // <-- nicht löschen
 #else
-#include "fsk_demod_float.h"  // <-- nicht lÃ¶schen
+#include "fsk_demod_float.h"  // <-- nicht löschen
 #endif
 
 #include "fsk_decode_rtty.h"
@@ -29,14 +29,14 @@
 uint8_t modus = 1;
 
 
-// PrÃ¼ft, ob ein Tastendruck vorliegt, ohne auf Eingabe zu warten.
-// Normale Tasten werden direkt zurÃ¼ckgegeben.
+// Prüft, ob ein Tastendruck vorliegt, ohne auf Eingabe zu warten.
+// Normale Tasten werden direkt zurückgegeben.
 // Bei erweiterten Tasten (Pfeiltasten, Funktionstasten usw.)
-// wird das PrÃ¤fixbyte (0x00 oder 0xE0) verworfen und der
-// eigentliche Tastencode zurÃ¼ckgegeben.
-// RÃ¼ckgabewert:
+// wird das Präfixbyte (0x00 oder 0xE0) verworfen und der
+// eigentliche Tastencode zurückgegeben.
+// Rückgabewert:
 //   >= 0 : Tastencode
-//   -1   : keine Taste gedrÃ¼ckt
+//   -1   : keine Taste gedrückt
 int read_key(void)
 {
     int key;
@@ -55,7 +55,7 @@ int read_key(void)
 void setmodus(modus)
 {
 #if demod_int   
-    // Modus setzen fÃ¼r die integer-Version von fsk_demod
+    // Modus setzen für die integer-Version von fsk_demod
     switch (modus)
     {
         case 1: init_fsk_demod_int(FSK_RTTY_45_BAUD_170Hz); break;
@@ -66,9 +66,10 @@ void setmodus(modus)
         case 6: init_fsk_demod_int(FSK_AX25_1200_BAUD_1000Hz); break;
         case 7: init_fsk_demod_int(FSK_AX25_9600_BAUD); break;
 	    case 8: init_fsk_demod_int(FSK_SITORB_100_BAUD); break;
+        case 9: init_fsk_demod_int(FSK_POCSAG_1200_BAUD); break;
     }
 #else
-    // Modus setzen fÃ¼r die floating-point-Version von fsk_demod
+    // Modus setzen für die floating-point-Version von fsk_demod
     switch (modus)
     {
         case 1: init_fsk_demod_float(FSK_RTTY_45_BAUD_170Hz); break;
@@ -104,22 +105,22 @@ int main(int argc, char* argv[])
      */
     
     // Eingabe- und Ausgabecodepage der Konsole auf Windows-1252 setzen,
-    // damit empfangene und ausgegebene Zeichen (z.B. Umlaute) unverÃ¤ndert
+    // damit empfangene und ausgegebene Zeichen (z.B. Umlaute) unverändert
     // als CP1252 interpretiert und dargestellt werden.
 	SetConsoleCP(1252);             
     SetConsoleOutputCP(1252);
 
     printf("                           RYTLTYTL                                          by dl8mcg 2026\n\n");
-    printf("            Mit den Page-Up- und Pade-Down-Tasten den Modus auszuwÃ¤hlen \n\n");
+    printf("            Mit den Page-Up- und Pade-Down-Tasten den Modus auszuwählen \n\n");
 
     if (console_rx_open("FSK RX"))
     {
-        printf("RX-Konsole konnte nicht geÃ¶ffnet werden.\n");
+        printf("RX-Konsole konnte nicht geöffnet werden.\n");
     }
 
     if (console_pkt_open("FSK PACKETS"))
     {
-        printf("Packet-Konsole konnte nicht geÃ¶ffnet werden.\n");
+        printf("Packet-Konsole konnte nicht geöffnet werden.\n");
     }
 
     initialize_audiostream();
@@ -135,7 +136,7 @@ int main(int argc, char* argv[])
         int key = read_key();
         if (key != -1)
         {
-			handled_event = 1;              // eine Taste wurde gedrÃ¼ckt
+			handled_event = 1;              // eine Taste wurde gedrückt
             switch (key)
             {
                 case KEY_PGUP:

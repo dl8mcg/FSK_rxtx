@@ -12,26 +12,26 @@
  *   RX  = Erste Datenfolge (von Remote-Station A gesendet)
  *   DX  = Zweite Datenfolge (von Remote-Station B oder Redundanz von A)
  *   Alle Daten auf GLEICHER Frequenz, zeitlich verschachtelt (5-Slot-Muster).
- *   Dieser Decoder empfÃ¤ngt BEIDE Datenfolgen gleichzeitig und nutzt sie zur FEC.
- *   Der Begriff "Kanal" ist hier misnomer â€” besser: "Datenspuren" oder "Sequenzen".
+ *   Dieser Decoder empfängt BEIDE Datenfolgen gleichzeitig und nutzt sie zur FEC.
+ *   Der Begriff "Kanal" ist hier misnomer — besser: "Datenspuren" oder "Sequenzen".
  *
  * Input contract:
  *   process_sitorb(bit) is called once per recovered 100 Bd bit.
  *   bit == 1 should mean the higher FSK tone (ITU "B", mark).
  *
  * Operation:
- *   1. Auto-detects 4 variants: (normal/reversed bit order) Ã— (normal/inverted polarity).
+ *   1. Auto-detects 4 variants: (normal/reversed bit order) × (normal/inverted polarity).
  *   2. Syncs on Mode-B phasing pair:
  *      - CODE_PHASING_1 (0x78): marks RX spur, next slot is DX.
  *      - CODE_PHASING_2 (0x33): marks DX spur, next slot is RX.
  *   3. Fast-Sync fallback: locks when valid characters repeat every 5 slots (FEC property).
  *      Uses parity-based scoring (fec_score[0/1]) per variant/phase combination.
  *   4. After lock: collects RX and DX characters, emits FEC pairs (error correction):
- *      - Both valid & equal â†’ output character, high confidence (quality=2).
- *      - One valid â†’ output that character, medium confidence (quality=1).
+ *      - Both valid & equal ? output character, high confidence (quality=2).
+ *      - One valid ? output that character, medium confidence (quality=1).
  *      - Both invalid: bitweise Kombination beider Kopien, nur wenn eindeutig (siehe combine_invalid_pair).
- *      - Unrecoverable â†’ output '*', no confidence (quality=0).
- *   5. Re-sync on bad_pairs â‰¥ SITORB_BAD_PAIRS_TO_RESYNC (quality=0 accumulates).
+ *      - Unrecoverable ? output '*', no confidence (quality=0).
+ *   5. Re-sync on bad_pairs ? SITORB_BAD_PAIRS_TO_RESYNC (quality=0 accumulates).
  *
  * Slot structure (after lock, same frequency, time-multiplexed):
  *   Slot 0 (mod 5): character 0, RX or DX per phasing code
@@ -42,15 +42,15 @@
  *   (pattern repeats, 5-slot FEC window)
  *
  * Error handling:
- *   - KEINE Hamming-1-Korrektur: CCIR 476 ist ein 4-aus-7-Code (alle 35 WÃ¶rter mit genau vier 1-Bits
- *     sind gÃ¼ltig, Mindestabstand 2). Ein Einzelbitfehler wird erkannt, ist aber NICHT eindeutig
- *     korrigierbar (4 bzw. 5 gleich nahe Kandidaten). UngÃ¼ltige WÃ¶rter gelten als AuslÃ¶schung;
+ *   - KEINE Hamming-1-Korrektur: CCIR 476 ist ein 4-aus-7-Code (alle 35 Wörter mit genau vier 1-Bits
+ *     sind gültig, Mindestabstand 2). Ein Einzelbitfehler wird erkannt, ist aber NICHT eindeutig
+ *     korrigierbar (4 bzw. 5 gleich nahe Kandidaten). Ungültige Wörter gelten als Auslöschung;
  *     die Korrektur kommt aus der zweiten Kopie (Zeitdiversity DX/RX).
  *   - Quality tracking: maintains bad_pairs counter (incremented on mismatches).
- *   - Drop-sync: if bad_pairs â‰¥ threshold, resync automatically.
+ *   - Drop-sync: if bad_pairs ? threshold, resync automatically.
  *
  * State machine (internal):
- *   searching â†’ (phasing detected or fast-sync) â†’ locked â†’ (degraded quality) â†’ searching
+ *   searching ? (phasing detected or fast-sync) ? locked ? (degraded quality) ? searching
  *
  * Main functions:
  *   process_sitorb(bit) - entry point, called per decoded bit.
@@ -77,7 +77,7 @@
 #define SITORB_BAD_PAIRS_TO_RESYNC 12u
 #define SITORB_PHASE_CONFLICTS_TO_RESYNC 2u     // aufeinanderfolgende Phasing-Zeichen auf falscher Position bis Neu-Phasing
 #define SITORB_FASTSYNC_SCORE_TO_LOCK 8u        // erforderliche Lock-Schwelle
-#define SITORB_FASTSYNC_SCORE_MAX 32u           // Maximalwert fÃ¼r die die Wahrscheinlichkeit eines Fast-Locks 
+#define SITORB_FASTSYNC_SCORE_MAX 32u           // Maximalwert für die die Wahrscheinlichkeit eines Fast-Locks 
 
   /* Codes are packed in transmitted order: first received bit is bit 6. */
 #define CODE_PHASING_1 0x78u /* BBBBYYY, RX position */
@@ -135,7 +135,7 @@ typedef struct
     uint8_t have;
     uint8_t code[5];
     uint8_t valid[5];
-    uint8_t fec_score[2];    // Zwei separate Scores fÃ¼r die beiden Phasenpositionen (DX/RX)
+    uint8_t fec_score[2];    // Zwei separate Scores für die beiden Phasenpositionen (DX/RX)
 } fast_sync_trial_t;
 
 typedef struct
@@ -151,7 +151,7 @@ typedef struct
     uint8_t letters_shift;
     uint8_t bad_pairs;
     uint8_t phase_conflicts;
-    uint8_t slot;            // zÃ¤hlt modulo 5 (Position im 5-Slot-FEC-Fenster)
+    uint8_t slot;            // zählt modulo 5 (Position im 5-Slot-FEC-Fenster)
     sync_trial_t trial[4][7];
     fast_sync_trial_t fast_trial[4][7];
     pending_char_t pending[5];
@@ -237,7 +237,7 @@ static int popcount7(uint8_t x)
 }
 
 /*
- * Beide Kopien ungÃ¼ltig (Gewicht 3 oder 5 = ungerade Bitfehlerzahl, meist genau 1 Fehler).
+ * Beide Kopien ungültig (Gewicht 3 oder 5 = ungerade Bitfehlerzahl, meist genau 1 Fehler).
  * Eindeutig rekonstruierbar nur, wenn beide Kopien denselben Fehlertyp an verschiedenen Stellen haben:
  *   - beide Gewicht 3 (je eine 1 verloren):  Original = ODER beider Kopien
  *   - beide Gewicht 5 (je eine 1 dazu):      Original = UND beider Kopien
@@ -317,7 +317,7 @@ static void emit_code(uint8_t code)
 
 static uint8_t emit_fec_pair(uint8_t dx_valid, uint8_t dx_code, uint8_t rx_valid, uint8_t rx_code)
 {
-    /* UngÃ¼ltige WÃ¶rter NICHT "korrigieren": die andere Kopie ist die Korrektur. */
+    /* Ungültige Wörter NICHT "korrigieren": die andere Kopie ist die Korrektur. */
     if (dx_valid && rx_valid)
     {
         if (dx_code == rx_code)
@@ -325,7 +325,7 @@ static uint8_t emit_fec_pair(uint8_t dx_valid, uint8_t dx_code, uint8_t rx_valid
             emit_code(dx_code);
             return 2u;
         }
-        /* beide gÃ¼ltig, aber verschieden (>= 2 Bitfehler in einer Kopie) -> unsicher */
+        /* beide gültig, aber verschieden (>= 2 Bitfehler in einer Kopie) -> unsicher */
         SITORB_PUTC('*');
         return 0u;
     }
@@ -395,7 +395,7 @@ static void handle_character(uint8_t code)
     {
         /*
          * Service-Zeichen sind keine Nutzdaten. Ein einzelnes solches Zeichen darf nicht den
-         * ganzen Zustand zurÃ¼cksetzen: Zwei-Bit-Fehler machen aus jedem Datenzeichen mit
+         * ganzen Zustand zurücksetzen: Zwei-Bit-Fehler machen aus jedem Datenzeichen mit
          * merklicher Wahrscheinlichkeit einen dieser Codes. Nur wenn Phasing-Zeichen
          * wiederholt auf der falschen Position (RX/DX) liegen, wird neu phasiert.
          */
@@ -447,7 +447,7 @@ static void handle_character(uint8_t code)
         }
         else
         {
-            /* Keine DX-Kopie vorhanden (z.B. kurz nach dem Sync): nur gÃ¼ltige Zeichen ausgeben. */
+            /* Keine DX-Kopie vorhanden (z.B. kurz nach dem Sync): nur gültige Zeichen ausgeben. */
             if (valid)
             {
                 emit_code(code);
@@ -491,8 +491,8 @@ static void acquire_fast_sync(uint8_t variant)
     sitorb.phase_conflicts = 0u;
     clear_pending();
 
-    // Reset der Fast-Sync Scores fÃ¼r alle Varianten und Phasen,
-    // damit keine verbliebenen Scores sofort wieder ein Lock auslÃ¶sen.
+    // Reset der Fast-Sync Scores für alle Varianten und Phasen,
+    // damit keine verbliebenen Scores sofort wieder ein Lock auslösen.
     for (int v = 0; v < 4; ++v)   // <-- copilot
     {
         for (int phase = 0; phase < 7; ++phase)
@@ -517,7 +517,7 @@ static void start_trial(sync_trial_t* trial, uint8_t code)
     trial->bits_until_next = 1u;
 }
 
-static void score_up(uint8_t* score, uint8_t amount)        // Wahrscheinlichkeit fÃ¼r 5-Slot-Vergleich erhÃ¶hen
+static void score_up(uint8_t* score, uint8_t amount)        // Wahrscheinlichkeit für 5-Slot-Vergleich erhöhen
 {
     if (*score <= (uint8_t)(SITORB_FASTSYNC_SCORE_MAX - amount))
     {
@@ -572,7 +572,7 @@ static int update_fast_sync_trial(fast_sync_trial_t* trial, uint8_t code)
     {
         trial->have++;
     }
-    trial->slot = (uint8_t)((trial->slot + 1u) % 10u);   // modulo 10: ParitÃ¤t und mod-5-Index bleiben konsistent
+    trial->slot = (uint8_t)((trial->slot + 1u) % 10u);   // modulo 10: Parität und mod-5-Index bleiben konsistent
 
     return lock;
 }

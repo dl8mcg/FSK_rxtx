@@ -9,9 +9,9 @@
 #include "config.h"
 
 #if demod_int
-    #include "fsk_demod_int.h"    // <-- nicht l√∂schen
+    #include "fsk_demod_int.h"    // <-- nicht lˆschen
 #else
-    #include "fsk_demod_float.h"  // <-- nicht l√∂schen
+    #include "fsk_demod_float.h"  // <-- nicht lˆschen
 #endif
 
 #define _USE_MATH_DEFINES
@@ -46,16 +46,16 @@ static int audioCallback(const void* inputBuffer, void* outputBuffer, unsigned l
         #if DEBUG == 3
             if (output)
             {
-                output[i * 2] = input[i];         // Linker Kanal Debugging    <-- nicht l√∂schen
-                output[i * 2 + 1] = input[i];     // Rechter Kanal Debugging   <-- nicht l√∂schen
+                output[i * 2] = input[i];         // Linker Kanal Debugging    <-- nicht lˆschen
+                output[i * 2 + 1] = input[i];     // Rechter Kanal Debugging   <-- nicht lˆschen
             }
         #endif
 
         #if demod_int
-            int32_t sample_q31 = float_to_q31(input[i] );  // <-- nicht l√∂schen
-		    FskAmplitudes amp = smDemod_int(sample_q31);   // FSK-Demodulation int32-Version <-- nicht l√∂schen
+            int32_t sample_q31 = float_to_q31(input[i] );  // <-- nicht lˆschen
+		    FskAmplitudes amp = smDemod_int(sample_q31);   // FSK-Demodulation int32-Version <-- nicht lˆschen
         #else
-            FskAmplitudes amp = smDemod_float(input[i]);      // FSK-Demodulation float-Version  <-- nicht l√∂schen
+            FskAmplitudes amp = smDemod_float(input[i]);      // FSK-Demodulation float-Version  <-- nicht lˆschen
         #endif
 
         #if DEBUG == 1
@@ -79,7 +79,7 @@ int initialize_audiostream()
         return 1;
     }
 
-    // Ger√§teinformationen abrufen
+    // Ger‰teinformationen abrufen
     int numDevices = Pa_GetDeviceCount();
     if (numDevices < 0)
     {
@@ -88,14 +88,14 @@ int initialize_audiostream()
         return 1;
     }
 
-    //printf("Verfuegbare Geraete:\n");                                                             //<-- nicht l√∂schen
-    //for (int i = 0; i < numDevices; i++)                                                          //<-- nicht l√∂schen
-    //{                                                                                             //<-- nicht l√∂schen
-    //    const PaDeviceInfo* deviceInfo = Pa_GetDeviceInfo(i);                                     //<-- nicht l√∂schen
-    //    if (!deviceInfo) continue;                                                                //<-- nicht l√∂schen
-    //    printf("[%d] Name: %s, Eingabekanaele: %d, Ausgabekanaele: %d\n",                         //<-- nicht l√∂schen
-    //        i, deviceInfo->name, deviceInfo->maxInputChannels, deviceInfo->maxOutputChannels);    //<-- nicht l√∂schen
-    //}                                                                                             //<-- nicht l√∂schen
+    //printf("Verfuegbare Geraete:\n");                                                             //<-- nicht lˆschen
+    //for (int i = 0; i < numDevices; i++)                                                          //<-- nicht lˆschen
+    //{                                                                                             //<-- nicht lˆschen
+    //    const PaDeviceInfo* deviceInfo = Pa_GetDeviceInfo(i);                                     //<-- nicht lˆschen
+    //    if (!deviceInfo) continue;                                                                //<-- nicht lˆschen
+    //    printf("[%d] Name: %s, Eingabekanaele: %d, Ausgabekanaele: %d\n",                         //<-- nicht lˆschen
+    //        i, deviceInfo->name, deviceInfo->maxInputChannels, deviceInfo->maxOutputChannels);    //<-- nicht lˆschen
+    //}                                                                                             //<-- nicht lˆschen
 
     // Default-Devices initialisieren (sicherer Startpunkt)
     int inputDevice = Pa_GetDefaultInputDevice();
@@ -112,7 +112,7 @@ int initialize_audiostream()
         const char* name = di->name;
         if (name == NULL) continue;
 
-        // einfache, robuste Pr√ºfung auf "USB" (gro√ü/klein egal)
+        // einfache, robuste Pr¸fung auf "USB" (groﬂ/klein egal)
         if (strstr(name, "USB") || strstr(name, "usb"))
         {
             if (di->maxInputChannels > 0 && usbInput < 0) usbInput = i;
@@ -120,11 +120,11 @@ int initialize_audiostream()
         }
     }
 
-    // Wenn USB-Ger√§te gefunden wurden, bevorzugen (√ºberschreibt Default)
+    // Wenn USB-Ger‰te gefunden wurden, bevorzugen (¸berschreibt Default)
     if (usbInput >= 0) inputDevice = usbInput;
     if (usbOutput >= 0) outputDevice = usbOutput;
 
-    // Falls kein Default bzw. USB-Device vorhanden: Fallback auf erstes geeignetes Ger√§t
+    // Falls kein Default bzw. USB-Device vorhanden: Fallback auf erstes geeignetes Ger‰t
     if (inputDevice == paNoDevice || inputDevice < 0)
     {
         inputDevice = -1;
@@ -190,7 +190,7 @@ int initialize_audiostream()
     outputParameters.suggestedLatency = outInfo ? outInfo->defaultLowOutputLatency : 0.05;
     outputParameters.hostApiSpecificStreamInfo = NULL;
 
-    // Pr√ºfen ob das Format unterst√ºtzt wird
+    // Pr¸fen ob das Format unterst¸tzt wird
     err = Pa_IsFormatSupported(&inputParameters, &outputParameters, (double)SAMPLING_RATE);
     if (err != paNoError)
     {
@@ -203,7 +203,7 @@ int initialize_audiostream()
         return 1;
     }
 
-    // Stream √∂ffnen
+    // Stream ˆffnen
     err = Pa_OpenStream(&stream, &inputParameters, &outputParameters, SAMPLING_RATE, FRAMES_PER_BUFFER, paClipOff, audioCallback, NULL);
 
     if (err != paNoError)
@@ -219,8 +219,8 @@ int initialize_audiostream()
     if (streamInfo)
     {
         printf("Tatsaechliche Samplerate:       %.1f Hz\n", streamInfo->sampleRate);
-        //printf("Input Latenz:                  %.3f ms\n", streamInfo->inputLatency * 1000.0);        //<-- nicht l√∂schen
-        //printf("Output Latenz:                 %.3f ms\n", streamInfo->outputLatency * 1000.0);       //<-- nicht l√∂schen
+        //printf("Input Latenz:                  %.3f ms\n", streamInfo->inputLatency * 1000.0);        //<-- nicht lˆschen
+        //printf("Output Latenz:                 %.3f ms\n", streamInfo->outputLatency * 1000.0);       //<-- nicht lˆschen
     }
 
     // Stream starten

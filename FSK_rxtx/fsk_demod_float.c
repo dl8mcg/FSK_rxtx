@@ -7,7 +7,7 @@
 #include <math.h>
 #include <stdio.h>
 #include "config.h"
-#include "fsk_demod_float.h"            // Version mit FlieÃŸkomma-Berechnung
+#include "fsk_demod_float.h"            // Version mit Fließkomma-Berechnung
 #include "fsk_decode_ascii.h"
 #include "fsk_decode_rtty.h"
 #include "fsk_decode_ax25.h"
@@ -51,12 +51,12 @@ static float disc_filt = 0;
 #define BIT_TIMER_SCALE  256                // Fixkomma-Skalierung: 8 Bit Nachkommanteil
 
 static int32_t bit_timer = 0;
-static int32_t samples_per_bit = 0;         // enthÃ¤lt den skalierten Wert
+static int32_t samples_per_bit = 0;         // enthält den skalierten Wert
 static int32_t samples_per_half_bit = 0;
 static int32_t samples_per_half_bit_plus_tol = 0;
 static int32_t samples_per_half_bit_minus_tol = 0;
 static int32_t delta_bit_timer = 0;
-static int32_t fraction_bit_clock = 128;                 // Skalierung fÃ¼r die Bit-Clock Recovery
+static int32_t fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
 
 static bool toggle_strobe_dbg = false;
 
@@ -109,10 +109,10 @@ static void init_filter_45bd_170sh(void)
 {
     float fs = SAMPLING_RATE;
     float fc = 400.0f;      // Filtereckfrequenz : 2 x shift + datenrate
-    float Q = 0.5f;         // leicht gedÃ¤mpfter Filterverlauf 
+    float Q = 0.5f;         // leicht gedämpfter Filterverlauf 
 
-    const float fc_disc = 45.0;
-    const float Q_disc = 0.6;
+    const float fc_disc = 45.0f;
+    const float Q_disc = 0.6f;
 
     biquad_init_lowpass(&lp1i, fs, fc, Q);
     biquad_init_lowpass(&lp2i, fs, fc, Q);
@@ -129,10 +129,10 @@ static void init_filter_50bd_85sh(void)
 {
     const float fs = SAMPLING_RATE;
     const float fc = 300.0f;        // Filtereckfrequenz : 2 x shift + datenrate
-    float Q = 0.3f;                 // leicht gedÃ¤mpfter Filterverlauf 
+    float Q = 0.3f;                 // leicht gedämpfter Filterverlauf 
 
-    const float fc_disc = 50.0;
-    const float Q_disc = 0.6;
+    const float fc_disc = 50.0f;
+    const float Q_disc = 0.6f;
 
     biquad_init_lowpass(&lp1i, fs, fc, Q);
     biquad_init_lowpass(&lp2i, fs, fc, Q);
@@ -149,10 +149,10 @@ static void init_filter_50bd_450sh(void)
 {
     const float fs = SAMPLING_RATE;
     const float fc = 600.0f;      // Filtereckfrequenz etwas kleiner als 2 x shift + datenrate
-    const float Q = 0.5f;         // leicht gedÃ¤mpfter Filterverlauf
+    const float Q = 0.5f;         // leicht gedämpfter Filterverlauf
 
-    const float fc_disc = 50.0;
-    const float Q_disc = 0.6;
+    const float fc_disc = 50.0f;
+    const float Q_disc = 0.6f;
 
     biquad_init_lowpass(&lp1i, fs, fc, Q);
     biquad_init_lowpass(&lp2i, fs, fc, Q);
@@ -167,12 +167,12 @@ static void init_filter_50bd_450sh(void)
 
 static void init_filter_100bd_170sh(void)
 {
-    const double fs = SAMPLING_RATE;
-    const double fc = 500.0;
-    const double Q = 0.6;
+    const float fs = SAMPLING_RATE;
+    const float fc = 500.0f;
+    const float Q = 0.6f;
 
-    const double fc_disc = 100.0;
-    const double Q_disc = 0.6;
+    const float fc_disc = 100.0f;
+    const float Q_disc = 0.6f;
 
     biquad_init_lowpass(&lp1i, fs, fc, Q);
     biquad_init_lowpass(&lp2i, fs, fc, Q);
@@ -187,10 +187,10 @@ static void init_filter_200bd_340sh(void)
 {
     float fs = SAMPLING_RATE;
     float fc = 800.0f;      // Filtereckfrequenz etwas kleiner als 2 x shift + datenrate
-    float Q = 0.6f;         // leit gedÃ¤mpfter Filterverlauf
+    float Q = 0.6f;         // leit gedämpfter Filterverlauf
 
-    const double fc_disc = 200.0;
-    const double Q_disc = 0.6;
+    const float fc_disc = 200.0f;
+    const float Q_disc = 0.6f;
 
     biquad_init_lowpass(&lp1i, fs, fc, Q);
     biquad_init_lowpass(&lp2i, fs, fc, Q);
@@ -207,7 +207,7 @@ static void init_filter_300bd_850sh(void)
 {
     float fs = SAMPLING_RATE;
     const float fc = 1250.0f;     // Filtereckfrequenz etwas kleiner als 2 x shift + datenrate, weil die Audio-FSK-Frequenzen recht dicht dran liegen
-	const float Q = 0.6f;         // leit gedÃ¤mpfter Filterverlauf
+	const float Q = 0.6f;         // leit gedämpfter Filterverlauf
 
     const float fc_disc = 300.0f;
     const float Q_disc = 0.6f;
@@ -227,7 +227,7 @@ static void init_filter_1k2_1000sh(void)
 {
     const float fs = SAMPLING_RATE;
     const float fc = 1250.0f;           // Filtereckfrequenz etwas kleiner als 2 x shift + datenrate, weil die Audio-FSK-Frequenzen recht dicht dran liegen
-    const float Q = 0.6f;               // leit gedÃ¤mpfter Filterverlauf
+    const float Q = 0.6f;               // leit gedämpfter Filterverlauf
 
     const float fc_disc = 1200.0f;
     const float Q_disc = 0.6f;
@@ -247,7 +247,7 @@ static void init_filter_9k6(void)
 {
     float fs = SAMPLING_RATE;
     float fc = 9600.f;      // Filtereckfrequenz : datenrate
-	float Q = 0.707f;       // Filterverlauf ohne Ãœberschwingen
+	float Q = 0.707f;       // Filterverlauf ohne Überschwingen
 
     biquad_init_lowpass(&lp1, fs, fc, Q);
 }
@@ -256,17 +256,17 @@ static void init_filter_1k2(void)
 {
     float fs = SAMPLING_RATE;
     float fc = 1200.f;      // Filtereckfrequenz : datenrate
-    float Q = 0.707f;       // Filterverlauf ohne Ãœberschwingen
+    float Q = 0.707f;       // Filterverlauf ohne Überschwingen
 
     biquad_init_lowpass(&lp1, fs, fc, Q);
 }
 
 static void BitClockTrack0(int bit)
 {
-    bit_timer += BIT_TIMER_SCALE;                       // Bit-Timer hochzÃ¤hlen, skaliert mit BIT_TIMER_SCALE fÃ¼r die Fixkomma-Statemachine
+    bit_timer += BIT_TIMER_SCALE;                       // Bit-Timer hochzählen, skaliert mit BIT_TIMER_SCALE für die Fixkomma-Statemachine
     if (bit_timer >= samples_per_bit)                   // Abtastung der Mitte des Bits erreicht
     {
-        bit_timer -= samples_per_bit;                   // ZÃ¤hler um eine Bitdauer zurÃ¼cksetzen
+        bit_timer -= samples_per_bit;                   // Zähler um eine Bitdauer zurücksetzen
         smDecoding(0);                                  // Detektion eines "0"-Bits
         toggle_strobe_dbg ^= 1;                         // Debug: Zeigt die Bit-Abtastung an 
         return;
@@ -294,7 +294,7 @@ static void BitClockTrack1(int bit)                        // Zustand der Basisb
     bit_timer += BIT_TIMER_SCALE;
     if (bit_timer >= samples_per_bit)                   // Abtastung der Mitte des Bits erreicht
     {
-        bit_timer -= samples_per_bit;                   // ZÃ¤hler um eine Bitdauer zurÃ¼cksetzen
+        bit_timer -= samples_per_bit;                   // Zähler um eine Bitdauer zurücksetzen
         smDecoding(1);                                  // Detektion eines "1"-Bits
         toggle_strobe_dbg ^= 1;                         // Debug: Zeigt die Bit-Abtastung an
         return;
@@ -349,14 +349,14 @@ static FskAmplitudes process_fsk_demod_baseband_float(float sample)
 
 static FskAmplitudes process_fsk_demod_center_nco_float(float sample)
 {
-    sample *= 5.0;                                    // mehr VerstÃ¤rkung bei Betrieb mit Mikrofon
+    sample *= 5.0;                                    // mehr Verstärkung bei Betrieb mit Mikrofon
 
     static int bit = 0;
 
     // NCO
     nco_phase_acc += nco_step_acc;
-    if (nco_phase_acc > 2 * M_PI)
-        nco_phase_acc -= 2 * M_PI;
+    if (nco_phase_acc > 2.0f * (float)M_PI)
+        nco_phase_acc -= 2.0f * (float)M_PI;
 
     // Mixer
     float mix_i = sample * cosf(nco_phase_acc);
@@ -419,14 +419,14 @@ void init_fsk_demod_float(FskMode mode)
         case FSK_RTTY_45_BAUD_170Hz:
 			init_filter_45bd_170sh();
 			smDemod_float = process_fsk_demod_center_nco_float;
-            baud_rate = 2.0f * 45.454545f;      // doppelte Baudrate, wegen 1.5 StopitlÃ¤nge
+            baud_rate = 2.0f * 45.454545f;      // doppelte Baudrate, wegen 1.5 Stopitlänge
             flow = 2125.0f;
             fhigh = 2295.0f;
             //flow = 1000 - 170.0 / 2;
             //fhigh = 1000 + 170.0 / 2;
             inverse_fsk = false;                // Standard FSK (mark = high frequency, space = low frequency)
             smDecoding = process_rtty_uos;
-			fraction_bit_clock = 128;                 // Skalierung fÃ¼r die Bit-Clock Recovery
+			fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
             wprintf(L"\n\nModus FSK_RTTY_45_BAUD  %g Hz / %g Hz  set rx to usb   or  f = 438.450 MHz, 438.550 MHz  FM\n\n\n\n", flow, fhigh);
             break;
 
@@ -440,7 +440,7 @@ void init_fsk_demod_float(FskMode mode)
             fhigh = 1000 + 85.0 / 2;
             inverse_fsk = true;                 // Inverse FSK (mark = low frequency, space = high frequency)
             smDecoding = process_rtty;
-			fraction_bit_clock = 128;                 // Skalierung fÃ¼r die Bit-Clock Recovery
+			fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
             wprintf(L"\n\nModus FSK_RTTY_50_BAUD  %g Hz / %g Hz   f = 147.3 kHz   set rx to f - 1kHz USB\n\n", flow, fhigh);
             break;
 
@@ -454,7 +454,7 @@ void init_fsk_demod_float(FskMode mode)
             fhigh = 1000 + 450.0 / 2;
             inverse_fsk = true;                 // Inverse FSK (mark = low frequency, space = high frequency)
             smDecoding = process_rtty;
-			fraction_bit_clock = 128;                 // Skalierung fÃ¼r die Bit-Clock Recovery
+			fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
             wprintf(L"\n\nModus FSK_RTTY_50_BAUD  %g Hz / %g Hz   f = 4583 kHz, 7646 kHz, 10100.8 kHz, 11039 kHz, 14467.3 kHz  set rx to f - 1kHz USB\n\n", flow, fhigh);
             break;
 
@@ -468,7 +468,7 @@ void init_fsk_demod_float(FskMode mode)
             fhigh = 1000 + 340.0 / 2;
             inverse_fsk = true;                 // Inverse FSK (mark = low frequency, space = high frequency)
             smDecoding = process_efr;
-			fraction_bit_clock = 128;                 // Skalierung fÃ¼r die Bit-Clock Recovery
+			fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
             wprintf(L"\n\nModus FSK_EFR_200_BAUD  %g Hz / %g Hz   f = 129.1 kHz  135.6 kHz  139 kHz    set rx to f - 1kHz USB\n\n", flow, fhigh);
             break;
 
@@ -480,7 +480,7 @@ void init_fsk_demod_float(FskMode mode)
             fhigh = 2125.0f;
             inverse_fsk = false;                // Standard FSK (mark = high frequency, space = low frequency)
             smDecoding = process_ascii;
-			fraction_bit_clock = 128;                 // Skalierung fÃ¼r die Bit-Clock Recovery
+			fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
             wprintf(L"\n\nModus FSK_ASCII_300_BAUD  %g Hz / %g Hz    f = 438.450 MHz, 438.550 MHz  FM\n\n", flow, fhigh);
             break;
 
@@ -492,7 +492,7 @@ void init_fsk_demod_float(FskMode mode)
             fhigh = 2200.0f;
             inverse_fsk = false;                // Standard FSK (mark = high frequency, space = low frequency), bei AX25 egal
             smDecoding = process_ax25;
-			fraction_bit_clock = 128;                 // Skalierung fÃ¼r die Bit-Clock Recovery
+			fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
             wprintf(L"\n\nModus FSK_AX25_1200_BAUD  %g Hz / %g Hz   f = 438.450 MHz, 438.550 MHz, 144.800 MHz  FM\n\n", flow, fhigh);
             break;
 
@@ -501,7 +501,7 @@ void init_fsk_demod_float(FskMode mode)
             smDemod_float = process_fsk_demod_baseband_float;
             baud_rate = 9600.0f;
             smDecoding = process_ax25_g3ruh;
-			fraction_bit_clock = 32;                 // Skalierung fÃ¼r die Bit-Clock Recovery
+			fraction_bit_clock = 32;                 // Skalierung für die Bit-Clock Recovery
             wprintf(L"\n\nModus FSK_AX25_9600_BAUD    baseband   f = 439.850 MHz  \n\n");
 			break;  
 
@@ -514,7 +514,7 @@ void init_fsk_demod_float(FskMode mode)
             inverse_fsk = false;
             sitorb_reset();
             smDecoding = process_sitorb;
-			fraction_bit_clock = 128;                 // Skalierung fÃ¼r die Bit-Clock Recovery
+			fraction_bit_clock = 128;                 // Skalierung für die Bit-Clock Recovery
             wprintf(L"\n\nModus FSK_SITORB_100_BAUD  %g Hz / %g Hz   f = 490 kHz, 518 kHz, 4209.5 kHz, 12579 kHz    set rx to f - 1kHz USB\n\n", flow, fhigh);
             break;
 
@@ -524,16 +524,16 @@ void init_fsk_demod_float(FskMode mode)
             baud_rate = 1200.0f;
             //pocsag_reset();
             smDecoding = process_pocsag;
-            fraction_bit_clock = 32;                 // Skalierung fÃ¼r die Bit-Clock Recovery
+            fraction_bit_clock = 32;                 // Skalierung für die Bit-Clock Recovery
             wprintf(L"\n\nModus FSK_POCSAG_1200_BAUD    baseband   f = 439.9875 MHz  \n\n");
             break;
 
         default:
-        printf("UngÃ¼ltiger FSK-Modus.\n");
+        printf("Ungültiger FSK-Modus.\n");
         return;
     }
 
-	nco_step_acc = 2 * (float)M_PI * (flow + (fhigh - flow) / 2) / SAMPLING_RATE;           // NCO-Schrittweite fÃ¼r die Mitte zwischen den beiden FSK-Frequenzen
+	nco_step_acc = 2 * (float)M_PI * (flow + (fhigh - flow) / 2) / SAMPLING_RATE;           // NCO-Schrittweite für die Mitte zwischen den beiden FSK-Frequenzen
 
     samples_per_bit = (int32_t)llround(((double)SAMPLING_RATE / (double)baud_rate) * (double)BIT_TIMER_SCALE);
     samples_per_half_bit = (int32_t)llround(((double)SAMPLING_RATE / (double)baud_rate) * (double)BIT_TIMER_SCALE / (double)2.0);

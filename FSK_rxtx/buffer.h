@@ -30,7 +30,7 @@ void ax25_packet_put(char value);
 void ax25_packet_finish(void);
 void ax25_packet_abort(void);
 
-/* Hauptprogramm: n√§chstes Paket ausgeben */
+/* Hauptprogramm: n‰chstes Paket ausgeben */
 int ax25_packet_get(const char** data);
 void ax25_packet_release(void);
 

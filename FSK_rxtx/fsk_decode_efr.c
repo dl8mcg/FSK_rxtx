@@ -1,8 +1,8 @@
-ï»¿/*
+/*
 *   by dl8mcg Jan. 2025 to June 2026       2FSK - EFR - Decoder
 */
 
-// siehe DIN EN 60870-5-104:2018-07   DINâ€¯43861â€‘301 (â€žVersacomâ€œ)
+// siehe DIN EN 60870-5-104:2018-07   DIN?43861?301 („Versacom“)
 
 #include <stdint.h>
 #include <stdio.h>
@@ -23,14 +23,14 @@ static uint8_t databuf[7];
 static uint8_t cntbuf = 0;
 char buffer[1000];
 
-// Funktionszeiger fÃ¼r Zustandsmaschine Bytedetektion
+// Funktionszeiger für Zustandsmaschine Bytedetektion
 static void state1();
 static void state2();
 static void state3();
 static void state4();
 static void (*smEfr)() = state1;        // Initialzustand
 
-// Funktionszeiger fÃ¼r Zustandsmaschine Protokoll
+// Funktionszeiger für Zustandsmaschine Protokoll
 static void stateprot1(uint8_t resbyte);
 static void stateprot2(uint8_t resbyte);
 static void stateprot3(uint8_t resbyte);
@@ -84,13 +84,13 @@ static void state3()                    // Parity
     smEfr = state1;                     // parity wrong
 }
 
-static void state4()                    // PrÃ¼fung des zweiten Stopp-Bits
+static void state4()                    // Prüfung des zweiten Stopp-Bits
 {
     if (rxbit == 1)                     // Zweites Stopp-Bit korrekt
     {
         smEfrprot(bit_buffer);
     }
-    smEfr = state1;                     // ZurÃ¼cksetzen fÃ¼r nÃ¤chstes Zeichen
+    smEfr = state1;                     // Zurücksetzen für nächstes Zeichen
 }
 
 static void stateprot1(uint8_t resbyte)
@@ -121,7 +121,7 @@ static void stateprot3(uint8_t resbyte)
         return;
     }
     writeToRingBufferFormatted("error\n\n");
-    smEfrprot = stateprot1;                 // Fehler, zurÃ¼ck auf 1
+    smEfrprot = stateprot1;                 // Fehler, zurück auf 1
 }
 
 static void stateprot4(uint8_t resbyte)

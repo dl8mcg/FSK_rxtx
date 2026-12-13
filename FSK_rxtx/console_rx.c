@@ -30,7 +30,7 @@ static HANDLE hPipePkt = INVALID_HANDLE_VALUE;
 /*
  * Die Pipe ist nur eine Anzeige.  PIPE_NOWAIT verhindert, dass ein voller
  * Pipepuffer den Echtzeit-/Decoderpfad blockiert.  Bei einem angehaltenen
- * oder geschlossenen Anzeigefenster dÃ¼rfen daher hÃ¶chstens Anzeigedaten,
+ * oder geschlossenen Anzeigefenster dürfen daher höchstens Anzeigedaten,
  * niemals Empfang oder Tastaturverarbeitung, verloren gehen.
  */
 static void console_set_pipe_nonblocking(HANDLE pipe)
@@ -70,8 +70,8 @@ static void console_write_display( HANDLE* pipe, const char* buffer, DWORD lengt
  * ============================================================
  * Interne Funktion:
  *
- * Ã–ffnet einen neuen Konsolenprozess und verbindet ihn
- * Ã¼ber eine Named Pipe.
+ * Öffnet einen neuen Konsolenprozess und verbindet ihn
+ * über eine Named Pipe.
  *
  * Diese Funktion wird von
  *
@@ -158,7 +158,7 @@ static HANDLE console_open_channel( const char* pipe_prefix, const char* title )
 
     /*
      * --------------------------------------------------------
-     * Kommandozeile fÃ¼r den neuen Prozess.
+     * Kommandozeile für den neuen Prozess.
      *
      * Die EXE wird nochmals gestartet.
      *
@@ -225,7 +225,7 @@ static HANDLE console_open_channel( const char* pipe_prefix, const char* title )
 
 
     /*
-     * Prozess-Handles werden nicht mehr benÃ¶tigt.
+     * Prozess-Handles werden nicht mehr benötigt.
      */
 
     CloseHandle(pi.hThread);
@@ -234,7 +234,7 @@ static HANDLE console_open_channel( const char* pipe_prefix, const char* title )
 
     /*
      * --------------------------------------------------------
-     * Warten bis der neue Prozess die Pipe Ã¶ffnet.
+     * Warten bis der neue Prozess die Pipe öffnet.
      * --------------------------------------------------------
      */
 
@@ -317,7 +317,7 @@ void printf_rx(const char* format, ...)
 
 
     /*
-     * Keine RX-Konsole geÃ¶ffnet?
+     * Keine RX-Konsole geöffnet?
      */
 
     if (hPipeRx == INVALID_HANDLE_VALUE)
@@ -353,10 +353,10 @@ void printf_rx(const char* format, ...)
     }
 
     /*
-     * Nicht jedes Zeichen einzeln Ã¼ber Prozess- und Konsolengrenze senden.
+     * Nicht jedes Zeichen einzeln über Prozess- und Konsolengrenze senden.
      * Besonders bei 1200/9600 Baud kann das Kindfenster sonst trotz leerer
      * Pipe mit tausenden ReadFile()/WriteConsole()-Aufrufen pro Sekunde
-     * hinterherlaufen.  Ein Block wird spÃ¤testens nach 25 ms ausgegeben.
+     * hinterherlaufen.  Ein Block wird spätestens nach 25 ms ausgegeben.
      */
     if ((size_t)n > sizeof(pending) - pending_length)
     {
@@ -453,7 +453,7 @@ void printf_pkt(const char* format, ...)
 
 
     /*
-     * Keine Packet-Konsole geÃ¶ffnet?
+     * Keine Packet-Konsole geöffnet?
      */
 
     if (hPipePkt == INVALID_HANDLE_VALUE)
@@ -558,7 +558,7 @@ int console_child( const char* pipe_name, const char* title )
 
     /*
      * --------------------------------------------------------
-     * Named Pipe Ã¶ffnen
+     * Named Pipe öffnen
      * --------------------------------------------------------
      */
 
@@ -653,7 +653,7 @@ int console_child( const char* pipe_name, const char* title )
 
 
     /*
-     * Pipe schlieÃŸen.
+     * Pipe schließen.
      */
 
     CloseHandle(pipe);

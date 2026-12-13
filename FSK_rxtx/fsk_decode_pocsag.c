@@ -14,7 +14,7 @@
 #define syncword 0x7CD215D8
 #define idleword 0x7A89C197
 
-#define POCSAG_HEX_DUMP      0   /* 1 = zusÃ¤tzlich Rohworte als Hex ausgeben */
+#define POCSAG_HEX_DUMP      0   /* 1 = zusätzlich Rohworte als Hex ausgeben */
 #define POCSAG_UMLAUTE_CP850 0   /* 1 = DIN-66003-Umlaute auf CP850-Konsole abbilden */
 #define POCSAG_STATS         0   /* 1 = pro Batch Statistik (korrigiert/fehlerhaft) ausgeben */
 
@@ -36,7 +36,7 @@ static void state_frames(uint32_t codeword);
 static void (*smPocsag)(uint32_t codeword) = state_sync;      // Initialzustand
 static uint32_t shift_reg = 0;          // Schieberegister 
 
-/* ---------- BCH(31,21) + ParitÃ¤t ---------- */
+/* ---------- BCH(31,21) + Parität ---------- */
 
 #define BCH_POLY 0x769u          /* x^10+x^9+x^8+x^6+x^5+x^3+1 */
 
@@ -86,8 +86,8 @@ static void bch_build_table(void)
 	syn_ready = 1;
 }
 
-/* PrÃ¼ft/korrigiert ein 32-Bit-Codewort (Bit 31 zuerst empfangen, Bit 0 = ParitÃ¤t).
-   RÃ¼ckgabe: Anzahl korrigierter Bitfehler (0..maxerr), oder -1 wenn nicht korrigierbar. */
+/* Prüft/korrigiert ein 32-Bit-Codewort (Bit 31 zuerst empfangen, Bit 0 = Parität).
+   Rückgabe: Anzahl korrigierter Bitfehler (0..maxerr), oder -1 wenn nicht korrigierbar. */
 static int bch_fix(uint32_t* cw, int maxerr)
 {
 	uint32_t c31 = *cw >> 1;
@@ -106,9 +106,9 @@ static int bch_fix(uint32_t* cw, int maxerr)
 		nerr = syn_w[s];
 	}
 	fixed = (c31 << 1) | (*cw & 1u);
-	if (popcount32(fixed) & 1)                   /* GesamtparitÃ¤t muss gerade sein */
+	if (popcount32(fixed) & 1)                   /* Gesamtparität muss gerade sein */
 	{
-		fixed ^= 1u;                             /* ParitÃ¤tsbit selbst war falsch */
+		fixed ^= 1u;                             /* Paritätsbit selbst war falsch */
 		nerr++;
 	}
 	if (nerr > maxerr)
@@ -120,13 +120,13 @@ static int bch_fix(uint32_t* cw, int maxerr)
 /* ---------- Nachrichtenauswertung ---------- */
 
 typedef struct {
-	int      in_message;   /* 1 = Nachricht lÃ¤uft (auch Ã¼ber Batchgrenzen) */
+	int      in_message;   /* 1 = Nachricht läuft (auch über Batchgrenzen) */
 	int      mode;         /* Funktionsbits: 0 = numerisch, 3 = alphanumerisch */
-	uint32_t address;      /* 21-Bit-IdentitÃ¤t (RIC) */
+	uint32_t address;      /* 21-Bit-Identität (RIC) */
 	int      ended;        /* Alpha: EOT/ETX empfangen */
 	unsigned chr;          /* Alpha: Zeichenakkumulator (7 Bit, LSB zuerst) */
 	int      nbits;        /* Alpha: bereits gesammelte Bits */
-	int      chr_bad;      /* Alpha: aktuelles Zeichen enthÃ¤lt Bits aus fehlerhaftem Wort */
+	int      chr_bad;      /* Alpha: aktuelles Zeichen enthält Bits aus fehlerhaftem Wort */
 } pocsag_msg_t;
 
 static pocsag_msg_t msg = { 0, 0, 0, 0, 0, 0, 0 };
@@ -166,11 +166,11 @@ static void put_alpha(unsigned c, int bad)
 	if (msg.ended) return;
 	if (bad) { out_char('_'); return; }                      /* Platzhalter */
 	if (c == 0x04 || c == 0x03) { msg.ended = 1; return; }   /* EOT / ETX */
-	if (c == 0x00 || c == 0x0D) return;                      /* FÃ¼llzeichen / CR */
+	if (c == 0x00 || c == 0x0D) return;                      /* Füllzeichen / CR */
 	if (c == 0x0A) { out_char('\n'); return; }
 	if (c < 0x20 || c == 0x7F) return;                       /* Steuerzeichen */
 #if POCSAG_UMLAUTE_CP850
-	switch (c)   /* DIN 66003: [ \ ] { | } ~ = Ã„ Ã– Ãœ Ã¤ Ã¶ Ã¼ ÃŸ */
+	switch (c)   /* DIN 66003: [ \ ] { | } ~ = Ä Ö Ü ä ö ü ß */
 	{
 	case 0x5B: out_char((char)0x8E); return;
 	case 0x5C: out_char((char)0x99); return;
@@ -195,7 +195,7 @@ static void end_message(void)
 	msg.chr_bad = 0;
 }
 
-/* bad = 1: Wort nicht korrigierbar, nur Platzhalter ausgeben (BitzÃ¤hlung bleibt erhalten) */
+/* bad = 1: Wort nicht korrigierbar, nur Platzhalter ausgeben (Bitzählung bleibt erhalten) */
 static void message_word(uint32_t cw, int bad)
 {
 	static const char num[16] = { '0','1','2','3','4','5','6','7','8','9',

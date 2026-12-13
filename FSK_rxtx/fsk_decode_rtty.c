@@ -1,4 +1,4 @@
-ï»¿/*
+/*
 *   by dl8mcg Jan. 2025 to June 2026       2FSK - RTTY - Decoder
 */
 
@@ -35,7 +35,7 @@ static uint8_t bit_buffer = 0;
 static const char* table = letters_table;       // Zeige auf die aktuelle Tabelle (LETTERS oder FIGURES)
 static bool uos = false;    // Unshift On Space - Flag, um nach einem space-Zeichen automatisch in LETTERS-Modus zu wechseln
 
-// Funktionszeiger fÃ¼r Zustandsmaschine
+// Funktionszeiger für Zustandsmaschine
 static void state1();
 static void state2();
 static void state3();
@@ -80,7 +80,7 @@ static void state2(void)
 
     half_count = 0;
 
-    if (first_half != rxbit)    // beide Halbbits mÃ¼ssen gleich sein
+    if (first_half != rxbit)    // beide Halbbits müssen gleich sein
     {
         smRtty = state1;        // z.B. 10 oder 01 -> Fehler
         return;
@@ -91,9 +91,9 @@ static void state2(void)
     if (rxbit)
 		bit_buffer |= 0x10;     // set MSB if bit is 1
 
-	bit_count++;                // BitzÃ¤hler erhÃ¶hen
+	bit_count++;                // Bitzähler erhöhen
 
-	if (bit_count == 5)         // 5 Bits empfangen, jetzt prÃ¼fen auf Stopbits
+	if (bit_count == 5)         // 5 Bits empfangen, jetzt prüfen auf Stopbits
     {
         smRtty = state3;
     }
@@ -111,7 +111,7 @@ static void state3(void)
     }
     else
     {
-		stop_count = 0;         // Fehler: Stopbit muss 1 sein, wenn nicht, zurÃ¼ck zum Anfang
+		stop_count = 0;         // Fehler: Stopbit muss 1 sein, wenn nicht, zurück zum Anfang
         smRtty = state1;
         return;
     }
